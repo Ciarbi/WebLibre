@@ -74,6 +74,7 @@ jobs:
 
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            --channel=3 \
             "platforms;android-37" \
             "platform-tools" \
             "build-tools;36.0.1" \
