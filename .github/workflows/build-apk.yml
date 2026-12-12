@@ -25,6 +25,9 @@ jobs:
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false
       ANDROID_NDK_VERSION: 29.0.14206865
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
 
     steps:
       - name: Check out repository
@@ -117,9 +120,6 @@ jobs:
           melos build-components
 
       - name: Build combined Go runtime AAR
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/29.0.14206865
         run: |
           export PATH="$PATH:$(go env GOPATH)/bin"
           melos build-go-runtime
@@ -142,9 +142,6 @@ jobs:
           echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build release APKs
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/29.0.14206865
         shell: bash
         run: |
           set -euo pipefail
