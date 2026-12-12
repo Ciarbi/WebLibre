@@ -176,11 +176,10 @@ android {
 
     buildTypes {
         release {
-            // Optional CI signing: set KEY_PATH, KEY_ALIAS, and KEY_PASSWORD.
-            // When KEY_PATH is absent, Gradle produces an unsigned release APK.
-            if (System.getenv("KEY_PATH")) {
-                signingConfig = signingConfigs.release
-            }
+            // CI artifacts remain installable without release secrets; tagged
+            // releases use the configured distribution key.
+            signingConfig = System.getenv("KEY_PATH") ?
+                signingConfigs.release : signingConfigs.debug
 
             shrinkResources = !project.hasProperty("disableOptimization")
             minifyEnabled = !project.hasProperty("disableOptimization")

@@ -145,6 +145,7 @@ jobs:
           melos build-go-runtime
 
       - name: Decode release keystore
+        id: keystore
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -153,13 +154,21 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-            echo "ANDROID_KEYSTORE_BASE64 not configured; building unsigned APKs."
+            echo "is_release_signed=false" >> "$GITHUB_OUTPUT"
+            echo "ANDROID_KEYSTORE_BASE64 not configured; using the debug key for installable CI APKs."
             exit 0
           fi
+          if [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are required with the release keystore." >&2
+            exit 1
+          fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/weblibre-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/weblibre-release.jks" \
+            -storepass "$KEY_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           echo "KEY_PATH=$RUNNER_TEMP/weblibre-release.jks" >> "$GITHUB_ENV"
           echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "is_release_signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Build release APKs
         shell: bash
@@ -195,6 +204,16 @@ jobs:
           find apps/weblibre/build/app/outputs/flutter-apk -type f -name '*.apk' \
             -exec cp -v {} release/apks/ \;
           cd release/apks
+
+          shopt -s nullglob
+          apks=( *.apk )
+          if [ "${#apks[@]}" -ne 12 ]; then
+            echo "Expected 12 APKs (4 flavors x 3 ABIs), found ${#apks[@]}." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          done
           sha256sum *.apk > SHA256SUMS.txt
 
       - name: Upload APK artifacts
@@ -205,8 +224,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Explain skipped release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.keystore.outputs.is_release_signed != 'true'
+        run: echo "Skipping GitHub release because the release keystore is not configured."
+
       - name: Create GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.keystore.outputs.is_release_signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: |
