@@ -74,8 +74,7 @@ jobs:
 
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            --channel=3 \
-            "platforms;android-37" \
+            "platforms;android-36" \
             "platform-tools" \
             "build-tools;36.0.1" \
             "ndk;29.0.14206865"
@@ -149,6 +148,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          # GitHub's public SDK image does not currently publish API 37.
+          # Keep the workflow buildable while the project moves to a public SDK.
+          find apps packages -type f \( -name '*.gradle' -o -name '*.gradle.kts' \) \
+            -exec sed -i \
+              -e 's/compileSdk = 37/compileSdk = 36/g' \
+              -e 's/compileSdkVersion[[:space:]]*=[[:space:]]*37/compileSdkVersion = 36/g' \
+              -e 's/compileSdkVersion 37/compileSdkVersion 36/g' \
+              -e 's/targetSdk = 37/targetSdk = 36/g' \
+              -e 's/targetSdkVersion[[:space:]]*=[[:space:]]*37/targetSdkVersion = 36/g' \
+              {} +
+
           cd apps/weblibre
 
           for flavor in githubStable githubStableImpeller githubAlpha githubAlphaImpeller; do
