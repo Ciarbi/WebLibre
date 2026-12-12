@@ -76,7 +76,7 @@ jobs:
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-36" \
             "platform-tools" \
-            "build-tools;36.0.1" \
+            "build-tools;35.0.0" \
             "ndk;29.0.14206865"
 
       - name: Set up Flutter
