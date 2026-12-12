@@ -1,7 +1,5 @@
 # Root analysis options for the WebLibre monorepo
-# This file is included by all packages using relative paths
-
-include: package:lint/package.yaml
+# Inherited by all packages via melos. Rules defined here apply workspace-wide.
 
 linter:
   rules:
@@ -24,7 +22,7 @@ analyzer:
     - web/**
     - windows/**
     - macos/**
-    - linux/**
+    - linux/*
 
 plugins:
   fast_equatable_lint: ^2.0.0

@@ -159,3 +159,5 @@ melos:
         set -e
         cd apps/weblibre
         flutter build appbundle --release --flavor playStable --target-platform android-arm,android-arm64,android-x64 --no-tree-shake-icons
+dependencies:
+  material_ui: ^1.13.0
