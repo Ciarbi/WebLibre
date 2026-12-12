@@ -176,9 +176,11 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.release
+            // Optional CI signing: set KEY_PATH, KEY_ALIAS, and KEY_PASSWORD.
+            // When KEY_PATH is absent, Gradle produces an unsigned release APK.
+            if (System.getenv("KEY_PATH")) {
+                signingConfig = signingConfigs.release
+            }
 
             shrinkResources = !project.hasProperty("disableOptimization")
             minifyEnabled = !project.hasProperty("disableOptimization")
