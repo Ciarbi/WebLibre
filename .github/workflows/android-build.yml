@@ -31,7 +31,7 @@ jobs:
           rm -rf /usr/local/.ghcup 2>/dev/null || true
           df -h /
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
@@ -45,7 +45,7 @@ jobs:
           cache: true
 
       - name: Set up JDK for Android Gradle
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -69,7 +69,7 @@ jobs:
           mkdir -p "$ANDROID_HOME/platforms/android-34" 2>/dev/null || true
 
       - name: Cache Gradle wrapper
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ~/.gradle/caches
@@ -79,7 +79,7 @@ jobs:
             ${{ runner.os }}-gradle-
 
       - name: Setup Gradle
-        uses: gradle/actions.setup@v3
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
@@ -105,14 +105,14 @@ jobs:
             --no-tree-shake-icons
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: weblibre-apk
           path: build/app/outputs/apk/**/*.apk
           retention-days: 7
 
       - name: Upload Bundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: weblibre-aab
           path: build/app/outputs/bundle/**/*.aab
@@ -128,12 +128,15 @@ jobs:
 
       - name: Commit code changes (only on push)
         if: github.event_name == 'push'
+        working-directory: ${{ github.workspace }}
         env:
           GIT_AUTHOR_NAME: "WebLibre Bot"
           GIT_AUTHOR_EMAIL: "bot@weblibre.eu"
           GIT_COMMITTER_NAME: "WebLibre Bot"
           GIT_COMMITTER_EMAIL: "bot@weblibre.eu"
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh auth setup-git
           git config user.name "$GIT_AUTHOR_NAME"
           git config user.email "$GIT_AUTHOR_EMAIL"
           
