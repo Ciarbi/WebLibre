@@ -120,6 +120,25 @@ jobs:
           melos build
           melos build-components
 
+      - name: Backport Android 17 permission constants
+        shell: bash
+        run: |
+          set -euo pipefail
+          permission_utils="$(find "$HOME/.pub-cache/hosted/pub.dev" \
+            -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java' \
+            -print -quit)"
+          if [ -z "$permission_utils" ]; then
+            echo "permission_handler_android PermissionUtils.java not found" >&2
+            exit 1
+          fi
+
+          # The hosted SDK does not yet publish API 37, so compile against 36
+          # while preserving the plugin's API 37 permission name and threshold.
+          sed -i \
+            -e 's/Manifest\.permission\.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' \
+            -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
+            "$permission_utils"
+
       - name: Build combined Go runtime AAR
         run: |
           export PATH="$PATH:$(go env GOPATH)/bin"
