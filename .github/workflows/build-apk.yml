@@ -116,6 +116,7 @@ jobs:
       - name: Generate code and app assets
         run: |
           export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
           melos build
           melos build-components
 
