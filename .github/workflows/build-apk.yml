@@ -59,7 +59,7 @@ jobs:
 
           if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             curl -fL --retry 3 \
-              https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip \
+              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
               -o /tmp/android-commandlinetools.zip
             rm -rf /tmp/android-commandlinetools
             mkdir -p /tmp/android-commandlinetools
