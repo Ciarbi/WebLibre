@@ -191,7 +191,7 @@ jobs:
           for flavor in githubStable githubStableImpeller githubAlpha githubAlphaImpeller; do
             flutter build apk --release \
               --flavor "$flavor" \
-              --target-platform android-arm,android-arm64,android-x64 \
+              --target-platform android-arm64 \
               --split-per-abi \
               --no-tree-shake-icons
           done
@@ -207,8 +207,8 @@ jobs:
 
           shopt -s nullglob
           apks=( *.apk )
-          if [ "${#apks[@]}" -ne 12 ]; then
-            echo "Expected 12 APKs (4 flavors x 3 ABIs), found ${#apks[@]}." >&2
+          if [ "${#apks[@]}" -ne 4 ]; then
+            echo "Expected 4 APKs (4 flavors x arm64), found ${#apks[@]}." >&2
             exit 1
           fi
           for apk in "${apks[@]}"; do
