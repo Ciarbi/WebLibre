@@ -216,11 +216,57 @@ jobs:
           done
           sha256sum *.apk > SHA256SUMS.txt
 
-      - name: Upload APK artifacts
+          for variant in \
+            githubStable:githubstable \
+            githubStableImpeller:githubstableimpeller \
+            githubAlpha:githubalpha \
+            githubAlphaImpeller:githubalphaimpeller; do
+            IFS=: read -r flavor suffix <<< "$variant"
+            variant_apks=( *-"$suffix"-release.apk )
+            if [ "${#variant_apks[@]}" -ne 3 ]; then
+              echo "Expected 3 APKs for $flavor, found ${#variant_apks[@]}." >&2
+              exit 1
+            fi
+            sha256sum "${variant_apks[@]}" > "SHA256SUMS-${flavor}.txt"
+          done
+
+      - name: Upload GitHub Stable APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WebLibre-APK-${{ github.run_number }}
-          path: release/apks
+          name: WebLibre-APK-${{ github.run_number }}-githubStable
+          path: |
+            release/apks/*-githubstable-release.apk
+            release/apks/SHA256SUMS-githubStable.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload GitHub Stable Impeller APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubStableImpeller
+          path: |
+            release/apks/*-githubstableimpeller-release.apk
+            release/apks/SHA256SUMS-githubStableImpeller.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload GitHub Alpha APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlpha
+          path: |
+            release/apks/*-githubalpha-release.apk
+            release/apks/SHA256SUMS-githubAlpha.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload GitHub Alpha Impeller APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlphaImpeller
+          path: |
+            release/apks/*-githubalphaimpeller-release.apk
+            release/apks/SHA256SUMS-githubAlphaImpeller.txt
           if-no-files-found: error
           retention-days: 30
 
