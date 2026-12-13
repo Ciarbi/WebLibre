@@ -216,11 +216,113 @@ jobs:
           done
           sha256sum *.apk > SHA256SUMS.txt
 
-      - name: Upload APK artifacts
+          for variant in \
+            githubStable:githubstable \
+            githubStableImpeller:githubstableimpeller \
+            githubAlpha:githubalpha \
+            githubAlphaImpeller:githubalphaimpeller; do
+            IFS=: read -r flavor suffix <<< "$variant"
+            variant_apks=( *-"$suffix"-release.apk )
+            if [ "${#variant_apks[@]}" -ne 3 ]; then
+              echo "Expected 3 APKs for $flavor, found ${#variant_apks[@]}." >&2
+              exit 1
+            fi
+            sha256sum "${variant_apks[@]}" > "SHA256SUMS-${flavor}.txt"
+          done
+
+      - name: Upload githubStable armeabi-v7a APK
         uses: actions/upload-artifact@v4
         with:
-          name: WebLibre-APK-${{ github.run_number }}
-          path: release/apks
+          name: WebLibre-APK-${{ github.run_number }}-githubStable-armeabi-v7a
+          path: release/apks/*-armeabi-v7a-githubstable-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubStable arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubStable-arm64-v8a
+          path: release/apks/*-arm64-v8a-githubstable-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubStable x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubStable-x86_64
+          path: release/apks/*-x86_64-githubstable-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubStableImpeller armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubStableImpeller-armeabi-v7a
+          path: release/apks/*-armeabi-v7a-githubstableimpeller-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubStableImpeller arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubStableImpeller-arm64-v8a
+          path: release/apks/*-arm64-v8a-githubstableimpeller-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubStableImpeller x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubStableImpeller-x86_64
+          path: release/apks/*-x86_64-githubstableimpeller-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubAlpha armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlpha-armeabi-v7a
+          path: release/apks/*-armeabi-v7a-githubalpha-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubAlpha arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlpha-arm64-v8a
+          path: release/apks/*-arm64-v8a-githubalpha-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubAlpha x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlpha-x86_64
+          path: release/apks/*-x86_64-githubalpha-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubAlphaImpeller armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlphaImpeller-armeabi-v7a
+          path: release/apks/*-armeabi-v7a-githubalphaimpeller-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubAlphaImpeller arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlphaImpeller-arm64-v8a
+          path: release/apks/*-arm64-v8a-githubalphaimpeller-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload githubAlphaImpeller x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebLibre-APK-${{ github.run_number }}-githubAlphaImpeller-x86_64
+          path: release/apks/*-x86_64-githubalphaimpeller-release.apk
           if-no-files-found: error
           retention-days: 30
 
