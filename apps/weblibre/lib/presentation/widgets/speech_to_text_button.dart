@@ -61,7 +61,11 @@ Future<String?> dictateText(BuildContext context) async {
     }
 
     // Empty when the user cancelled or nothing was recognized.
-    final text = await result.future;
+    // Timeout prevents a stuck session when the recognizer never reports back.
+    final text = await result.future.timeout(
+      const Duration(minutes: 2),
+      onTimeout: () => '',
+    );
     return text.isEmpty ? null : text;
   } finally {
     await subscription.cancel();

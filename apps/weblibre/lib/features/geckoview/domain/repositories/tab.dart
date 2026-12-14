@@ -2319,7 +2319,32 @@ class TabRepository extends _$TabRepository {
             )).replacementTabId,
           );
         } else if (!staysUnfocused) {
-          await openInAssignedContainer();
+          // A direct navigation (no origin page, e.g. address bar / reused
+          // tab) means the tab itself is being sent to the site: move it to the
+          // assigned container. A page-triggered navigation keeps the current
+          // page and opens the target beside it.
+          if (originUri == null) {
+            final tabData = ref.read(tabDataRepositoryProvider.notifier);
+            var moved = await tabData.assignContainer(
+              currentTabState.id,
+              containerData,
+              closeOldTab: !locked,
+              replacementUrl: uri,
+            );
+            if ((moved == ContainerMoveResult.lockedNeedsSameContext ||
+                    moved == ContainerMoveResult.locksUnavailable) &&
+                isCurrentRequest()) {
+              moved = await tabData.assignContainer(
+                currentTabState.id,
+                containerData,
+                closeOldTab: false,
+                replacementUrl: uri,
+              );
+            }
+            _reportMoveRefusal(containerData.id, moved);
+          } else {
+            await openInAssignedContainer();
+          }
         } else {
           await _showInStandIn(
             StandInReport(
