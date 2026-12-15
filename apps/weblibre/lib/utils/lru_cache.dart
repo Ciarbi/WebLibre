@@ -19,7 +19,7 @@
  */
 import 'dart:collection';
 
-class LRUCache<K, V> {
+class LRUCache<K, V> extends MapBase<K, V> {
   int _capacity;
   final LinkedHashMap<K, V> _cache;
   final void Function(V)? _onEvict;
@@ -37,14 +37,71 @@ class LRUCache<K, V> {
          isValidKey: isValidKey,
        );
 
+  @override
+  int get length => _cache.length;
+
+  @override
+  bool get isEmpty => _cache.isEmpty;
+
+  @override
+  Iterable<K> get keys => _cache.keys;
+
+  @override
+  Iterable<V> get values => _cache.values;
+
+  @override
+  Iterable<MapEntry<K, V>> get entries => _cache.entries;
+
+  @override
+  V? operator [](Object? key) {
+    if (key == null || !containsKey(key)) return null;
+    return peek(key as K);
+  }
+
+  @override
+  void operator []=(K key, V value) {
+    set(key, value);
+  }
+
+  @override
+  V? remove(Object? key) {
+    if (key == null) return null;
+    return removeEntry(key as K);
+  }
+
+  V? removeEntry(K key) {
+    final value = _cache.remove(key);
+    if (value != null) {
+      _onEvict?.call(value);
+    }
+    return value;
+  }
+
+  @override
+  void clear() {
+    if (_onEvict != null) {
+      for (final value in _cache.values) {
+        _onEvict(value);
+      }
+    }
+    _cache.clear();
+  }
+
+  @override
+  bool containsKey(Object? key) {
+    return _cache.containsKey(key as K);
+  }
+
   void resize(int capacity) {
     if (_capacity > capacity) {
-      _cache.keys.take(_capacity - capacity).forEach((key) {
+      final keys = _cache.keys.toList(growable: false);
+      final toEvict = keys.take(_capacity - capacity);
+      for (final key in toEvict) {
         final evicted = _cache.remove(key);
         if (evicted != null) {
           _onEvict?.call(evicted);
         }
-      });
+      }
     }
 
     _capacity = capacity;
@@ -86,18 +143,8 @@ class LRUCache<K, V> {
     return _cache[key] = value; // Inserting or updating the item.
   }
 
-  /// Clears all entries from the cache, calling onEvict for each entry.
-  void clear() {
-    if (_onEvict != null) {
-      for (final value in _cache.values) {
-        _onEvict(value);
-      }
-    }
-    _cache.clear();
-  }
-
   /// Removes an entry by key, calling onEvict if it existed.
-  V? remove(K key) {
+  V? removeKey(K key) {
     final value = _cache.remove(key);
     if (value != null) {
       _onEvict?.call(value);

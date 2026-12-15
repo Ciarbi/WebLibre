@@ -188,17 +188,30 @@ class PointerInputBridge implements PointerInputFlutterApi {
   }
 
   /// Runs [call], reporting a bridge that has stopped answering rather than
-  /// letting it fail an unrelated frame.
+  /// letting it fail an unrelated frame. Retries once after a short delay to
+  /// handle transient failures like platform view re-attachment.
   Future<void> _call(Future<void> call, String description) async {
     try {
       await call.timeout(const Duration(seconds: 1));
     } catch (error, stackTrace) {
       developer.log(
-        'Could not reach the native pointer router ($description)',
+        'Could not reach the native pointer router ($description), retrying',
         name: 'PointerInputBridge',
         error: error,
         stackTrace: stackTrace,
       );
+      // Retry once after a short delay to handle transient failures.
+      try {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await call.timeout(const Duration(seconds: 1));
+      } catch (retryError, retryStackTrace) {
+        developer.log(
+          'Pointer input bridge retry also failed ($description)',
+          name: 'PointerInputBridge',
+          error: retryError,
+          stackTrace: retryStackTrace,
+        );
+      }
     }
   }
 }

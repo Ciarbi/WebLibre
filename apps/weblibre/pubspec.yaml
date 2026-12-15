@@ -58,6 +58,7 @@ dependencies:
   lexo_rank:
     git:
       url: https://github.com/FaFre/lexo_rank.git
+      ref: 2922c07bc9d3865cc5566efe1976ce0955029512
   local_auth: ^3.0.2
   local_auth_android: ^2.3.0
   locale_resolver:
@@ -118,6 +119,7 @@ dependencies:
   uri_to_file:
     git:
       url: https://github.com/FaFre/uri-to-file.git
+      ref: c0e48f216d1bb5ee6b3ec6dc8ec13341c336ce29
   url_launcher: ^6.3.3
   uuid: ^4.6.0
   web_socket_channel: ^3.0.3

@@ -18,6 +18,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:async';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -27,6 +29,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/routing/routes.dart';
+import 'package:weblibre/domain/entities/equatable_image.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/find_result.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/history.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/readerable.dart';
@@ -57,9 +60,25 @@ part 'tab_state.g.dart';
 /// sources are left alone.
 const thumbnailDecodeWidth = 720;
 
+/// How many closed tabs' states to retain concurrently; see [TabStates._onTabListChange].
+/// Beyond this, newly closed tabs drop immediately instead of being queued.
+const _maxClosedTabsRetained = 20;
+
 /// How long a closed tab's state outlives it; see [TabStates._onTabListChange].
 /// Native undo expires 5 seconds after a close.
 const _closedTabRetention = Duration(seconds: 15);
+
+/// Offloads image decoding to a background isolate to avoid blocking the UI thread.
+Future<EquatableImage?> _decodeImageInIsolate(Uint8List bytes, {
+  int? targetWidth,
+  int? targetHeight,
+  bool allowUpscaling = true,
+}) => Isolate.run(() => tryDecodeImage(
+  bytes,
+  targetWidth: targetWidth,
+  targetHeight: targetHeight,
+  allowUpscaling: allowUpscaling,
+));
 
 @Riverpod(keepAlive: true)
 class TabStates extends _$TabStates {
@@ -228,6 +247,17 @@ class TabStates extends _$TabStates {
       return;
     }
 
+    // Cap concurrent retained closed tabs: beyond _maxClosedTabsRetained,
+    // newly closed tabs drop immediately instead of being queued for undo.
+    // This bounds memory when many tabs are closed rapidly.
+    final excess = _closedTabs.length - _maxClosedTabsRetained;
+    if (excess > 0) {
+      // Drop the oldest entries (those scheduled first) immediately.
+      final toDrop = _closedTabs.keys.toList(growable: false)
+          .take(excess);
+      _dropClosedTabs(toDrop.toSet());
+    }
+
     // A tab closed, restored and closed again belongs to the later sweep.
     final sweep = Object();
     for (final tabId in closed) {
@@ -289,7 +319,9 @@ class TabStates extends _$TabStates {
   Future<void> _onIconChange(IconChangeEvent event) async {
     final IconChangeEvent(:tabId, :bytes) = event;
 
-    final image = await bytes.mapNotNull((bytes) => tryDecodeImage(bytes));
+    final image = await bytes.mapNotNull(
+      (bytes) => _decodeImageInIsolate(bytes),
+    );
 
     if (!ref.mounted) {
       return;
@@ -303,7 +335,7 @@ class TabStates extends _$TabStates {
     final ThumbnailEvent(:tabId, :bytes) = event;
 
     final image = await bytes.mapNotNull(
-      (bytes) => tryDecodeImage(
+      (bytes) => _decodeImageInIsolate(
         bytes,
         targetWidth: thumbnailDecodeWidth,
         allowUpscaling: false,

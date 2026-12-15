@@ -224,6 +224,17 @@ void _activateService(WidgetRef ref, ProviderListenable<Object?> provider) {
   ref.listenManual(provider, (previous, next) {});
 }
 
+/// Activates multiple providers in order, preserving the existing per-call
+/// behavior. Useful where a group of services must be started together.
+void _activateServices(
+  WidgetRef ref,
+  Iterable<ProviderListenable<Object?>> providers,
+) {
+  for (final provider in providers) {
+    ref.listenManual(provider, (previous, next) {});
+  }
+}
+
 class _MainWidget extends HookConsumerWidget {
   const _MainWidget();
 
@@ -562,9 +573,13 @@ class _MainWidget extends HookConsumerWidget {
       // before the engine bring-up, because none of it needs the engine and
       // that is the longest wait left to hide it behind; not with the settings
       // reads above, so the engine does not wait on it for the database.
-      for (final location in ToolbarConfigLocation.values) {
-        _activateService(ref, toolbarButtonConfigsProvider(location));
-      }
+      _activateServices(
+        ref,
+        [
+          for (final location in ToolbarConfigLocation.values)
+            toolbarButtonConfigsProvider(location),
+        ],
+      );
       _activateService(ref, gestureSettingsRepositoryProvider);
       final engineFreeFirstFrameState = Future.wait([
         for (final location in ToolbarConfigLocation.values)

@@ -41,7 +41,10 @@
     <!-- Needed for uploading media files on devices with Android 13 and later. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
-    <!-- Needed to interact with all apps installed on a device -->
+    <!-- Needed to determine the installer of record for app update checks.
+     Uses getInstallSourceInfo (API >= 30) or getInstallerPackageName (API < 30).
+     This broad permission is required because the installer may be any app
+     (Play Store, F-Droid, sideloading installer, etc.). -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <!-- Needed to support Credential Manager with Android 14 and later. -->
@@ -53,7 +56,7 @@
         android:label="${appName}"
         android:name=".MyApplication"
         android:icon="@mipmap/launcher_icon"
-        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:enableOnBackInvokedCallback="true"
         android:memtagMode="async">
         
@@ -366,6 +369,21 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="*" />
+        </intent>
+        <!-- Needed for app link resolution: queryIntentActivities for http/https
+             and custom schemes to find external apps that handle URLs. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- Needed to query activities that can process text -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
         </intent>
     </queries>
     <!-- Required to query activities that can process text, see:

@@ -6,6 +6,11 @@ linter:
     unawaited_futures: true
     discarded_futures: true
     collection_methods_unrelated_type: true
+    # Additional stricter lint rules
+    avoid_dynamic_calls: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    use_super_parameters: true
 
 analyzer:
   errors:
@@ -17,12 +22,6 @@ analyzer:
     - "**.drift.dart"
     - "test/drift/**"
     - "build/**"
-    - android/**
-    - ios/**
-    - web/**
-    - windows/**
-    - macos/**
-    - linux/*
 
 plugins:
   fast_equatable_lint: ^2.0.0

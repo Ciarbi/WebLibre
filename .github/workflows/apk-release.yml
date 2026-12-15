@@ -1,0 +1,99 @@
+name: Android APK Release
+
+on:
+  push:
+    branches: [ main, release/* ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (e.g., 1.0.0)'
+        required: false
+        default: ''
+      version_code:
+        description: 'Version code (integer)'
+        required: false
+        default: ''
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.22.0'
+
+      - name: Install dependencies
+        working-directory: apps/weblibre
+        run: flutter pub get
+
+      - name: Build Release APK
+        working-directory: apps/weblibre
+        run: flutter build apk --release
+
+      - name: Build Debug APK
+        working-directory: apps/weblibre
+        run: flutter build apk --debug
+
+      - name: Upload APKs as artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: weblibre-apks
+          path: |
+            apps/weblibre/build/app/outputs/flutter-apk/app-release.apk
+            apps/weblibre/build/app/outputs/flutter-apk/app-debug.apk
+
+      - name: Create GitHub Release with APKs
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ github.event.inputs.version_name }}" ]; then
+            VERSION_NAME="${{ github.event.inputs.version_name }}"
+          else
+            VERSION_NAME="$(date +%Y%m%d-%H%M%S)"
+          fi
+          if [ -n "${{ github.event.inputs.version_code }}" ]; then
+            VERSION_CODE="${{ github.event.inputs.version_code }}"
+          else
+            VERSION_CODE="${{ github.run_number }}"
+          fi
+
+          RELEASE_TAG="v${VERSION_NAME}"
+          echo "Creating release $RELEASE_TAG (version code: $VERSION_CODE)"
+
+          gh release create "$RELEASE_TAG" \
+            --title "WebLibre $VERSION_NAME" \
+            --notes "## WebLibre Browser Release $VERSION_NAME
+
+          **Version Code:** $VERSION_CODE
+
+          ### APKs
+          - **app-release.apk** - Release build (production)
+          - **app-debug.apk** - Debug build (for development/testing)
+
+          ### Installation
+          Download the APK and install on your Android device (API 24+).
+
+          **Note:** You may need to enable \"Install from unknown sources\" in your device settings." \
+            apps/weblibre/build/app/outputs/flutter-apk/app-release.apk \
+            apps/weblibre/build/app/outputs/flutter-apk/app-debug.apk
+
+      - name: Print release information
+        if: always()
+        run: |
+          echo "APKs built at: apps/weblibre/build/app/outputs/flutter-apk/"
+          echo "Release version: ${{ github.event.inputs.version_name || 'auto' }}"

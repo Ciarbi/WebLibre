@@ -4,6 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import 'dart:developer';
 import 'dart:typed_data';
 
 import 'package:flutter_mozilla_components/src/data/models/load_url_flags.dart';
@@ -242,8 +243,20 @@ class GeckoTabService {
 
   /// DER encoding of the server certificate for [tabId], or null when the
   /// engine reports none (see `GeckoTabsApi.getSecurityCertificate`).
-  Future<Uint8List?> getSecurityCertificate({required String tabId}) {
-    return _api.getSecurityCertificate(tabId: tabId);
+  ///
+  /// Errors are swallowed and return null: a missing or unreadable certificate
+  /// is a non-critical failure and callers handle null as "no certificate".
+  Future<Uint8List?> getSecurityCertificate({required String tabId}) async {
+    try {
+      return await _api.getSecurityCertificate(tabId: tabId);
+    } catch (error, stackTrace) {
+      log(
+        'Failed to get security certificate for tab $tabId',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
   }
 
   Future<List<String>> addMultipleTabs({

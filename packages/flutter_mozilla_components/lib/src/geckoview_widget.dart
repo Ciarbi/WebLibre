@@ -69,10 +69,12 @@ class _GeckoViewState extends State<GeckoView> {
   final browserService = GeckoBrowserService();
 
   /// Flutter's focus on the page: held while the platform view, or anything
-  /// under it, has focus. It never takes focus itself.
+  /// under it, has focus. It never takes focus traversal, but must be able
+  /// to receive focus events for proper media session and peripheral input
+  /// routing.
   final _pageFocus = FocusNode(
     debugLabel: 'GeckoView page',
-    canRequestFocus: false,
+    canRequestFocus: true,
     skipTraversal: true,
   );
   late final AppLifecycleListener _listener;

@@ -137,15 +137,22 @@ object EngineProvider {
             }
 
 //            if (isCrashReportActive) {
-//                builder.crashHandler(CrashHandlerService::class.java)
-//            }
+            //    builder.crashHandler(CrashHandlerService::class.java)
+            //}
 
-            // About config it's no longer enabled by default
-            builder.aboutConfigEnabled(true)
-            builder.extensionsProcessEnabled(true)
-            builder.extensionsWebAPIEnabled(true)
-            //builder.debugLogging(components.logLevel == Log.Priority.DEBUG)
-            builder.consoleOutput(components.logLevel == Log.Priority.DEBUG)
+            // Debug-only features - disabled in release builds
+            if (BuildConfig.DEBUG) {
+                builder.aboutConfigEnabled(true)
+                builder.extensionsProcessEnabled(true)
+                builder.extensionsWebAPIEnabled(true)
+                //builder.debugLogging(components.logLevel == Log.Priority.DEBUG)
+                builder.consoleOutput(components.logLevel == Log.Priority.DEBUG)
+            } else {
+                builder.aboutConfigEnabled(false)
+                builder.extensionsProcessEnabled(false)
+                builder.extensionsWebAPIEnabled(false)
+                builder.consoleOutput(false)
+            }
             builder.contentBlocking(contentBlocking.build())
             builder.locales(arrayOf("en-US", "en")) // Will be overridden later
 

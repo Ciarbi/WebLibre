@@ -41,11 +41,9 @@ internal class PigeonPointerInputHost(messenger: BinaryMessenger) : PointerInput
     ) {
         // A messenger whose engine is going away throws rather than calling
         // back, and the retained event still has to reach somebody.
-        try {
-            api.hitTest(x, y, tracksHover) { onResult(it.getOrNull()) }
-        } catch (_: RuntimeException) {
-            onResult(null)
-        }
+        // Don't swallow exceptions: returning null on error is indistinguishable
+        // from "Flutter owns it", causing incorrect arbitration decisions.
+        api.hitTest(x, y, tracksHover) { onResult(it.getOrNull()) }
     }
 
     override fun pointerExit() {

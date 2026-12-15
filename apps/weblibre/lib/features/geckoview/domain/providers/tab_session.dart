@@ -66,6 +66,11 @@ class TabSession extends _$TabSession {
               .read(tabRepositoryProvider.notifier)
               .wakeForNavigation(targetId, lifecycle?.sleepHold);
     if (!mayRun) return null;
+    if (tabId != null && lifecycle?.sleepHold != TabSleepHold.none) {
+      final lifecycleService = ref.read(geckoTabLifecycleServiceProvider);
+      final outcome = await lifecycleService.wakeTab(targetId);
+      if (outcome != true) return null;
+    }
     return tabId == null
         ? GeckoSessionService(tabId: targetId)
         : _sessionService;

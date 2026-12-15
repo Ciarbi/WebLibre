@@ -40,8 +40,12 @@ import 'package:weblibre/features/geckoview/domain/entities/states/find_result.d
 import 'package:weblibre/features/geckoview/domain/entities/states/history.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/translation.dart';
 import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
+import 'package:weblibre/utils/lru_cache.dart';
 
 part 'tab_detail_state.g.dart';
+
+/// Maximum number of thumbnails to keep in memory.
+const _maxTabThumbnails = 50;
 
 /// Load progress (0-100) per tab. Ticks continuously while a page loads.
 @Riverpod(keepAlive: true)
@@ -76,29 +80,39 @@ int tabProgress(Ref ref, String? tabId) {
 /// consumed only by the tab tray previews.
 @Riverpod(keepAlive: true)
 class TabThumbnails extends _$TabThumbnails {
+  late final LRUCache<String, EquatableImage> _cache =
+      LRUCache<String, EquatableImage>(_maxTabThumbnails);
+
   @override
-  Map<String, EquatableImage> build() => const {};
+  Map<String, EquatableImage> build() {
+    return _cache;
+  }
 
   void update(String tabId, EquatableImage? thumbnail) {
     if (thumbnail == null) {
-      if (!state.containsKey(tabId)) {
+      if (!_cache.contains(tabId)) {
         return;
       }
 
+      _cache.removeKey(tabId);
       state = {...state}..remove(tabId);
       return;
     }
 
-    if (state[tabId] == thumbnail) {
+    if (_cache.get(tabId) == thumbnail) {
       return;
     }
 
+    _cache.set(tabId, thumbnail);
     state = {...state}..[tabId] = thumbnail;
   }
 
   /// Drops the entries of [tabIds], tabs that have closed (see `TabStates`).
   void removeTabs(Set<String> tabIds) {
     state = state.withoutTabs(tabIds);
+    for (final tabId in tabIds) {
+      _cache.removeKey(tabId);
+    }
   }
 }
 
