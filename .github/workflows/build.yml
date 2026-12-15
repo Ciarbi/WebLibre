@@ -311,22 +311,32 @@ jobs:
           for apk in "${sources[@]}"; do
             base="${apk##*/}"
             # Flutter names split APKs app-<abi>-<lowercased flavor>-release.apk
-            # (e.g. app-arm64-v8a-githubstable-release.apk).
+            # (e.g. app-arm64-v8a-githubstable-release.apk). The ABI itself
+            # contains dashes (arm64-v8a, armeabi-v7a), so match the known
+            # flavor as a suffix and treat everything before it as the ABI.
             name="${base#app-}"
             name="${name%-release.apk}"
-            abi="${name%%-*}"
-            rest="${name#"$abi"-}"
-            case "$rest" in
-              githubstable) newflavor="stable" ;;
-              githubstableimpeller) newflavor="stableImpeller" ;;
-              githubalpha) newflavor="alpha" ;;
-              githubalphaimpeller) newflavor="alphaImpeller" ;;
-              *)
-                echo "Unrecognized APK flavor in $base" >&2
-                exit 1
-                ;;
+            newflavor=""
+            abi=""
+            for candidate in githubstableimpeller githubalphaimpeller githubstable githubalpha; do
+              if [ "${name##*"$candidate"}" != "$name" ] && [ "${name%"$candidate"}" != "$name" ]; then
+                newflavor="$candidate"
+                abi="${name%"$candidate"}"
+                abi="${abi%-}"
+                break
+              fi
+            done
+            if [ -z "$newflavor" ]; then
+              echo "Unrecognized APK flavor in $base" >&2
+              exit 1
+            fi
+            case "$newflavor" in
+              githubstable) canonical="stable" ;;
+              githubstableimpeller) canonical="stableImpeller" ;;
+              githubalpha) canonical="alpha" ;;
+              githubalphaimpeller) canonical="alphaImpeller" ;;
             esac
-            cp -v "$apk" "dist/apks/app-${newflavor}-${abi}-release.apk"
+            cp -v "$apk" "dist/apks/app-${canonical}-${abi}-release.apk"
           done
 
           apks=( dist/apks/*.apk )
