@@ -240,6 +240,9 @@ jobs:
 
       - name: Build release APKs
         shell: bash
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
           set -euo pipefail
           cd apps/weblibre
@@ -248,6 +251,8 @@ jobs:
               --flavor "$flavor" \
               --target-platform android-arm64 \
               --split-per-abi \
+              --build-number "$VERSION_CODE" \
+              --build-name "$VERSION_NAME" \
               --no-tree-shake-icons
           done
 
