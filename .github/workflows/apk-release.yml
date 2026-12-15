@@ -69,8 +69,9 @@ jobs:
 
           if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             curl -fL --retry 3 \
-              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
+              https://dl.google.com/android/repository/commandlinetools-linux-9862592_latest.zip \
               -o /tmp/android-commandlinetools.zip
+            echo "177e20e12637e8e3ba2cbe5fe20b780c38c92bdd85a1633300bdc041e20b2036  /tmp/android-commandlinetools.zip" | sha256sum -c -
             rm -rf /tmp/android-commandlinetools
             mkdir -p /tmp/android-commandlinetools
             unzip -q /tmp/android-commandlinetools.zip -d /tmp/android-commandlinetools
@@ -90,7 +91,7 @@ jobs:
             exit "$sdkmanager_status"
           fi
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "platform-tools" \
             "build-tools;37.0.0" \
             "ndk;29.0.14206865"
