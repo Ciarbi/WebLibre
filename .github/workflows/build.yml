@@ -129,12 +129,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
         with:
           go-version: "1.26.10"
-          cache: false
+          cache: true
 
       - name: Install Android SDK components
         shell: bash
@@ -177,7 +178,7 @@ jobs:
         with:
           channel: stable
           flutter-version: "3.50.1"
-          cache: false
+          cache: true
 
       - name: Check out pinned native sources
         shell: bash
@@ -240,6 +241,15 @@ jobs:
             -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
             "$permission_utils"
 
+      - name: Restore Go runtime AAR
+        id: go-aar-cache
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: native/go_mobile_runtime/build/weblibre-go.aar
+          key: go-runtime-${{ runner.os }}-${{ hashFiles('native/go_mobile_runtime/pins.env', 'native/go_mobile_runtime/scripts/build-android.sh', 'apps/weblibre/android/gradle.properties') }}
+          restore-keys: |
+            go-runtime-${{ runner.os }}-
+
       - name: Build combined Go runtime AAR
         shell: bash
         env:
@@ -247,9 +257,22 @@ jobs:
           IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
         run: |
           set -euo pipefail
+          AAR=native/go_mobile_runtime/build/weblibre-go.aar
+          if [ -f "$AAR" ]; then
+            echo "Reusing cached Go runtime AAR:"
+            sha256sum "$AAR"
+            exit 0
+          fi
           go_bin="$(go env GOPATH)/bin"
           export PATH="$PATH:$go_bin"
           melos build-go-runtime
+
+      - name: Save Go runtime AAR cache
+        if: steps.go-aar-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: native/go_mobile_runtime/build/weblibre-go.aar
+          key: go-runtime-${{ runner.os }}-${{ hashFiles('native/go_mobile_runtime/pins.env', 'native/go_mobile_runtime/scripts/build-android.sh', 'apps/weblibre/android/gradle.properties') }}
 
       - name: Create throwaway signing key
         shell: bash
