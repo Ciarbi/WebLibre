@@ -43,7 +43,10 @@ def build_number(ref: str) -> int | None:
 
 
 def is_annotated(tag: str) -> bool:
-    return git("cat-file", "-t", f"refs/tags/{tag}").strip() == "tag"
+    try:
+        return git("cat-file", "-t", f"refs/tags/{tag}", check=False).strip() == "tag"
+    except subprocess.CalledProcessError:
+        return False
 
 
 def earlier_tags(tag: str) -> set[str]:

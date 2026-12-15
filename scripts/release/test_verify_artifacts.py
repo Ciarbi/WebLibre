@@ -356,7 +356,29 @@ class ReleaseVerification(unittest.TestCase):
         recorded = va.read_manifest(apk, va.MANIFEST_ENTRY)
         recorded["components"] = {}
         self.write_manifest(apk, recorded)
+        # Run verify once and capture the errors before assert_rejected re-runs
+        # with a fresh error list.
+        va.errors.clear()
+        with (
+            patch.object(sys, "argv", [
+                "verify_artifacts.py",
+                "--tag", self.tag,
+                "--prerelease", str(self.prerelease).lower(),
+                "--apk-dir", str(self.apks),
+                "--build-tools", str(self.root),
+                "--out", str(self.out),
+            ]),
+            patch.object(va, "run", side_effect=self.tool_output),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            va.main()
+        captured = list(va.errors)
         self.assert_rejected("components differ")
+        self.assertTrue(
+            any("component" in e for e in captured),
+            f"expected a component error, got: {captured}",
+        )
 
     def test_invalid_badging_prevents_release_metadata(self) -> None:
         self.create_release()

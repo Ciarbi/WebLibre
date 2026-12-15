@@ -1,9 +1,6 @@
 name: Android APK Release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       version_name:
@@ -93,9 +90,9 @@ jobs:
             exit "$sdkmanager_status"
           fi
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-36" \
+            "platforms;android-37" \
             "platform-tools" \
-            "build-tools;35.0.0" \
+            "build-tools;37.0.0" \
             "ndk;29.0.14206865"
 
       - name: Set up Flutter
@@ -241,19 +238,6 @@ jobs:
           echo "::error::Tag releases require ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets."
           exit 1
 
-      - name: Patch Android SDK versions
-        shell: bash
-        run: |
-          set -euo pipefail
-          find apps packages -type f \( -name '*.gradle' -o -name '*.gradle.kts' \) \
-            -exec sed -i \
-              -e 's/compileSdk = 37/compileSdk = 36/g' \
-              -e 's/compileSdkVersion[[:space:]]*=[[:space:]]*37/compileSdkVersion = 36/g' \
-              -e 's/compileSdkVersion 37/compileSdkVersion 36/g' \
-              -e 's/targetSdk = 37/targetSdk = 36/g' \
-              -e 's/targetSdkVersion[[:space:]]*=[[:space:]]*37/targetSdkVersion = 36/g' \
-              {} +
-
       - name: Build release APKs
         shell: bash
         run: |
@@ -272,8 +256,27 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release/apks
-          find apps/weblibre/build/app/outputs/flutter-apk -type f -name '*-release.apk' \
-            -exec cp -v {} release/apks/ \;
+          shopt -s nullglob
+
+          # Flutter names split APKs app-<abi>-<lowercased flavor>-release.apk.
+          for src in apps/weblibre/build/app/outputs/flutter-apk/*-release.apk; do
+            base="${src##*/}"
+            name="${base#app-}"
+            name="${name%-release.apk}"
+            abi="${name%%-*}"
+            rest="${name#"$abi"-}"
+            case "$rest" in
+              githubstable) newflavor="stable" ;;
+              githubstableimpeller) newflavor="stableImpeller" ;;
+              githubalpha) newflavor="alpha" ;;
+              githubalphaimpeller) newflavor="alphaImpeller" ;;
+              *)
+                echo "Unrecognized APK flavor in $base" >&2
+                exit 1
+                ;;
+            esac
+            cp -v "$src" "release/apks/app-${newflavor}-${abi}-release.apk"
+          done
 
           shopt -s nullglob
           apks=( release/apks/*.apk )
@@ -286,7 +289,7 @@ jobs:
             exit 1
           fi
           for apk in "${apks[@]}"; do
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
           done
           (cd release/apks && sha256sum -- *.apk > SHA256SUMS.txt)
 

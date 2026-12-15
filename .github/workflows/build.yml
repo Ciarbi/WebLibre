@@ -175,6 +175,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
+          flutter-version: "3.50.1"
           cache: false
 
       - name: Check out pinned native sources
@@ -203,13 +204,17 @@ jobs:
           dart pub global activate dependency_validator 5.1.1
 
       - name: Bootstrap workspace
+        shell: bash
         run: |
+          set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
           dart pub get
           melos bootstrap
 
       - name: Generate code and app assets
+        shell: bash
         run: |
+          set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
           melos update-assets
           melos build
@@ -235,10 +240,12 @@ jobs:
             "$permission_utils"
 
       - name: Build combined Go runtime AAR
+        shell: bash
         env:
           SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
           IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
         run: |
+          set -euo pipefail
           go_bin="$(go env GOPATH)/bin"
           export PATH="$PATH:$go_bin"
           melos build-go-runtime
@@ -260,21 +267,27 @@ jobs:
 
       - name: Build stable APKs
         if: steps.build-type.outputs.track == 'stable'
+        shell: bash
         run: |
+          set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
           melos run build-browser --no-select
           melos run build-browser-impeller --no-select
 
       - name: Build alpha APKs
         if: steps.build-type.outputs.track == 'alpha'
+        shell: bash
         run: |
+          set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
           melos run build-browser-alpha --no-select
           melos run build-browser-alpha-impeller --no-select
 
       - name: Build Play bundle for stable tags
         if: steps.build-type.outputs.build_bundle == 'true'
+        shell: bash
         run: |
+          set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
           melos run build-bundle-play --no-select
 
@@ -296,11 +309,13 @@ jobs:
 
           for apk in "${sources[@]}"; do
             base="${apk##*/}"
+            # Flutter names split APKs app-<abi>-<lowercased flavor>-release.apk
+            # (e.g. app-arm64-v8a-githubstable-release.apk).
             name="${base#app-}"
             name="${name%-release.apk}"
-            flavor="${name%%-*}"
-            rest="${name#"$flavor"-}"
-            case "$flavor" in
+            abi="${name%%-*}"
+            rest="${name#"$abi"-}"
+            case "$rest" in
               githubstable) newflavor="stable" ;;
               githubstableimpeller) newflavor="stableImpeller" ;;
               githubalpha) newflavor="alpha" ;;
@@ -310,7 +325,7 @@ jobs:
                 exit 1
                 ;;
             esac
-            cp -v "$apk" "dist/apks/app-${newflavor}-${rest}-release.apk"
+            cp -v "$apk" "dist/apks/app-${newflavor}-${abi}-release.apk"
           done
 
           apks=( dist/apks/*.apk )
@@ -375,7 +390,34 @@ jobs:
     runs-on: ubuntu-24.04
     environment: release-signing
     permissions: {}
+    env:
+      ANDROID_NDK_VERSION: 29.0.14206865
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
     steps:
+      - name: Install Android build-tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            curl -fL --retry 3 \
+              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
+              -o /tmp/android-commandlinetools.zip
+            rm -rf /tmp/android-commandlinetools
+            mkdir -p /tmp/android-commandlinetools
+            unzip -q /tmp/android-commandlinetools.zip -d /tmp/android-commandlinetools
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+          fi
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "build-tools;37.0.0" >/dev/null
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
       - name: Download unsigned artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -453,7 +495,33 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
       IS_PRERELEASE: ${{ needs.build.outputs.is_prerelease }}
+      ANDROID_NDK_VERSION: 29.0.14206865
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
     steps:
+      - name: Install Android build-tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            curl -fL --retry 3 \
+              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
+              -o /tmp/android-commandlinetools.zip
+            rm -rf /tmp/android-commandlinetools
+            mkdir -p /tmp/android-commandlinetools
+            unzip -q /tmp/android-commandlinetools.zip -d /tmp/android-commandlinetools
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+          fi
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "build-tools;37.0.0" >/dev/null
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -501,6 +569,7 @@ jobs:
             --apk-dir dist/apks \
             "${bundle_args[@]}" \
             --build-tools "$build_tools" \
+            --notes-dir "release/notes/$TAG" \
             --out dist/release.json
           (
             cd dist/apks
@@ -542,4 +611,8 @@ jobs:
           if [ "$IS_PRERELEASE" = "true" ]; then
             args+=( --prerelease )
           fi
-          gh release create "${args[@]}" dist/apks/*.apk dist/apks/SHA256SUMS.txt
+          gh release create "${args[@]}" \
+            dist/apks/*.apk \
+            dist/apks/SHA256SUMS.txt \
+            dist/bundle/*.aab \
+            dist/release.json
