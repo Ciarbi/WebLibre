@@ -27,8 +27,10 @@ PUBSPEC = "apps/weblibre/pubspec.yaml"
 VERSION = re.compile(r"^version:\s*\S+\+(\d+)\s*$", re.MULTILINE)
 
 
-def git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+def git(*args: str, check: bool = True) -> str:
+    return subprocess.run(
+        ["git", *args], check=check, capture_output=True, text=True
+    ).stdout
 
 
 def build_number(ref: str) -> int | None:
@@ -56,7 +58,14 @@ def earlier_tags(tag: str) -> set[str]:
     if tag not in created:
         raise SystemExit(f"{tag}: not a tag")
     before = {t for t, stamp in created.items() if stamp < created[tag]}
-    ancestors = set(git("tag", "--list", "v*", "--merged", f"{tag}^").split())
+    # A tag on a root commit has no parent to list ancestors from; tags on
+    # other branches are still covered by `before` above.
+    has_parent = bool(git("rev-parse", "--verify", "-q", f"{tag}^", check=False).strip())
+    ancestors = (
+        set(git("tag", "--list", "v*", "--merged", f"{tag}^").split())
+        if has_parent
+        else set()
+    )
     return (before | ancestors) - {tag}
 
 
