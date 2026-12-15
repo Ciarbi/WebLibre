@@ -70,6 +70,9 @@ android {
 
     buildFeatures {
         viewBinding true
+        // EngineProvider.kt gates debug-only features on BuildConfig.DEBUG.
+        // AGP 9+ defaults buildConfig off for libraries, so generate it.
+        buildConfig true
     }
 
     testOptions {
