@@ -182,9 +182,11 @@ jobs:
           version_name="${INPUT_VERSION_NAME:-}"
           version_code="${INPUT_VERSION_CODE:-}"
 
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            tag="${GITHUB_REF_NAME}"
-            version_name="${tag#v}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] || [ -n "${INPUT_VERSION_NAME:-}" ]; then
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+              tag="${GITHUB_REF_NAME}"
+              version_name="${tag#v}"
+            fi
             publish="true"
           fi
 
