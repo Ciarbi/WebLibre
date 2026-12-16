@@ -84,30 +84,50 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      - name: Cache Gradle
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-java-gradle-stable-
+
       - name: Set up Java
         uses: actions/setup-java@v6.2.0
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
-          cache-key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          cache-restore-keys: ${{ runner.os }}-java-gradle-stable-
+
+      - name: Cache Go modules
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-stable-
 
       - name: Set up Go
         uses: actions/setup-go@v7.0.0
         with:
           go-version: "1.26.10"
-          cache: true
-          cache-key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
-          cache-restore-keys: ${{ runner.os }}-go-stable-
+
+      - name: Cache Node.js
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/yarn
+            ~/.pnpm-store
+          key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-node-stable-
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
           node-version: "20"
           package-manager-cache: false
-          cache-key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
-          cache-restore-keys: ${{ runner.os }}-node-stable-
 
       - name: Install Android SDK components
         shell: bash
@@ -253,30 +273,50 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      - name: Cache Gradle
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-java-gradle-alpha-
+
       - name: Set up Java
         uses: actions/setup-java@v6.2.0
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
-          cache-key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          cache-restore-keys: ${{ runner.os }}-java-gradle-alpha-
+
+      - name: Cache Go modules
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-alpha-
 
       - name: Set up Go
         uses: actions/setup-go@v7.0.0
         with:
           go-version: "1.26.10"
-          cache: true
-          cache-key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
-          cache-restore-keys: ${{ runner.os }}-go-alpha-
+
+      - name: Cache Node.js
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/yarn
+            ~/.pnpm-store
+          key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-node-alpha-
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
           node-version: "20"
           package-manager-cache: false
-          cache-key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
-          cache-restore-keys: ${{ runner.os }}-node-alpha-
 
       - name: Install Android SDK components
         shell: bash
