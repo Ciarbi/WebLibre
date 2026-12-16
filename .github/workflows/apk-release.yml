@@ -12,25 +12,6 @@ on:
         required: false
         default: ""
 
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/apk-release.yml"
-      - "apps/weblibre/pubspec.yaml"
-      - "pubspec.yaml"
-      - "pubspec.lock"
-      - "melos.yaml"
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/apk-release.yml"
-      - "apps/weblibre/pubspec.yaml"
-      - "pubspec.yaml"
-      - "pubspec.lock"
-      - "melos.yaml"
-
 permissions:
   contents: write
 
@@ -39,17 +20,77 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-release:
-    name: Build and release Android APKs
+  build:
+    name: Build APK - ${{ matrix.flavor }}
+    uses: ./.github/workflows/apk-release-flavor.yml
+    with:
+      flavor: ${{ matrix.flavor }}
+      version_name: ${{ github.event.inputs.version_name || '1.0.0' }}
+      version_code: ${{ github.event.inputs.version_code || 1 }}
+    strategy:
+      matrix:
+        flavor: [githubStable, githubStableImpeller, githubAlpha, githubAlphaImpeller]
+
+    outputs:
+      apk_path: ${{ steps.upload-apk.outputs.apk_path }}
+
+  publish:
+    needs: build
+    if: ${{ needs.build.outputs.version_name != '' && success() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
     permissions:
       contents: write
-    env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
-      ANDROID_NDK_VERSION: 29.0.14206865
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
-      INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
-      INPUT_VERSION_CODE: ${{ github.event.inputs.version_code }}
+    steps:
+      - name: Download all APKs
+        uses: actions/download-artifact@v3
+        with:
+          path: downloaded-apks
+          name: WebLibre-APK-${{ github.run_number }}
+      
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+          PRERELEASE: ${{ contains(needs.build.outputs.version_name, 'alpha') || contains(needs.build.outputs.version_name, 'pre') }}
+        run: |
+          set -euo pipefail
+          args=( "$TAG" --title "WebLibre $VERSION_NAME" --generate-notes --verify-tag )
+          if [ "${PRERELEASE}" = "true" ]; then
+            args+=( --prerelease )
+          fi
+          gh release create "${args[@]}" \
+            downloaded-apks/*.apk \
+            downloaded-apks/SHA256SUMS.txt
+
+  # Write job summary
+  summary:
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Write job summary
+        if: always()
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION_NAME: ${{ needs.build.outputs.version_name || '1.0.0' }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || 1 }}
+          PUBLISH: ${{ needs.build.outputs.version_name != '' }}
+          SIGNED: 'true'
+        run: |
+          {
+            echo "## WebLibre Android APKs"
+            echo ""
+            echo "- Tag: ${TAG:-_none_}"
+            echo "- Version name: ${VERSION_NAME:-_none_}"
+            echo "- Version code: ${VERSION_CODE:-_none_}"
+            echo "- Publish: ${PUBLISH}"
+            echo "- Release signed: ${SIGNED}"
+            echo ""
+            echo "APKs downloaded:"
+            echo '```'
+            ls -1 downloaded-apks 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
