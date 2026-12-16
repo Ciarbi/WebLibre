@@ -1,6 +1,9 @@
 name: Android APK Release
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
     inputs:
       version_name:
