@@ -180,6 +180,14 @@ jobs:
           flutter-version: "3.50.1"
           cache: false
 
+      - name: Bootstrap dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          dart pub get
+          melos bootstrap
+
       - name: Backport Android 17 permission constants
         shell: bash
         run: |
@@ -377,6 +385,14 @@ jobs:
           channel: stable
           flutter-version: "3.50.1"
           cache: false
+
+      - name: Bootstrap dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          dart pub get
+          melos bootstrap
 
       - name: Backport Android 17 permission constants
         shell: bash
