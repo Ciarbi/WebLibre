@@ -260,7 +260,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Stable-Skia-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStable-arm64-v8a-release.apk
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStable-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -463,7 +463,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Stable-Impeller-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStableImpeller-arm64-v8a-release.apk
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStableImpeller-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -666,7 +666,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Alpha-Skia-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlpha-arm64-v8a-release.apk
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlpha-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -869,7 +869,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Alpha-Impeller-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlphaImpeller-arm64-v8a-release.apk
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlphaImpeller-release.apk
           if-no-files-found: error
           retention-days: 30
 
