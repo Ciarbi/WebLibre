@@ -260,6 +260,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p dist
           APK=$(find apps/weblibre/build -type f -iname "*githubstable*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubStable" >&2
@@ -476,6 +477,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p dist
           APK=$(find apps/weblibre/build -type f -iname "*githubstableimpeller*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubStableImpeller" >&2
@@ -692,6 +694,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p dist
           APK=$(find apps/weblibre/build -type f -iname "*githubalpha*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubAlpha" >&2
@@ -908,6 +911,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p dist
           APK=$(find apps/weblibre/build -type f -iname "*githubalphaimpeller*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubAlphaImpeller" >&2
