@@ -1,24 +1,20 @@
 name: Android APK Release
-
-on:
+true:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "Version name override (e.g. 1.0.0)"
+        description: Version name override (e.g. 1.0.0)
         required: false
-        default: ""
+        default: ''
       version_code:
-        description: "Version code override (integer)"
+        description: Version code override (integer)
         required: false
-        default: ""
-
+        default: ''
 permissions:
   contents: write
-
 concurrency:
   group: apk-release-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
   build-and-release:
     name: Build and release Android APKs
@@ -34,329 +30,231 @@ jobs:
       ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
       INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
       INPUT_VERSION_CODE: ${{ github.event.inputs.version_code }}
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+    - name: Check out repository
+      uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Set up Java
+      uses: actions/setup-java@v6.2.0
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Set up Go
+      uses: actions/setup-go@v7.0.0
+      with:
+        go-version: 1.26.10
+        cache: true
+    - name: Set up Node.js
+      uses: actions/setup-node@v7.1.0
+      with:
+        node-version: '20'
+        package-manager-cache: false
+    - name: Install Android SDK components
+      shell: bash
+      run: "set -euo pipefail\nSDK_ROOT=\"${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}\"\
+        \nmkdir -p \"$SDK_ROOT/cmdline-tools\"\n\nif [ ! -x \"$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager\"\
+        \ ]; then\n  curl -fL --retry 3 \\\n    https://dl.google.com/android/repository/commandlinetools-linux-9862592_latest.zip\
+        \ \\\n    -o /tmp/android-commandlinetools.zip\n  echo \"177e20e12637e8e3ba2cbe5fe20b780c38c92bdd85a1633300bdc041e20b2036\
+        \  /tmp/android-commandlinetools.zip\" | sha256sum -c -\n  rm -rf /tmp/android-commandlinetools\n\
+        \  mkdir -p /tmp/android-commandlinetools\n  unzip -q /tmp/android-commandlinetools.zip\
+        \ -d /tmp/android-commandlinetools\n  rm -rf \"$SDK_ROOT/cmdline-tools/latest\"\
+        \n  mv /tmp/android-commandlinetools/cmdline-tools \"$SDK_ROOT/cmdline-tools/latest\"\
+        \nfi\n\necho \"ANDROID_HOME=$SDK_ROOT\" >> \"$GITHUB_ENV\"\necho \"ANDROID_SDK_ROOT=$SDK_ROOT\"\
+        \ >> \"$GITHUB_ENV\"\necho \"$SDK_ROOT/cmdline-tools/latest/bin\" >> \"$GITHUB_PATH\"\
+        \n\nset +e\nyes | \"$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager\" --licenses\
+        \ >/dev/null\nsdkmanager_status=${PIPESTATUS[1]}\nset -e\nif [ \"$sdkmanager_status\"\
+        \ -ne 0 ]; then\n  exit \"$sdkmanager_status\"\nfi\n\"$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager\"\
+        \ \\\n  \"platforms;android-37.0\" \\\n  \"platform-tools\" \\\n  \"build-tools;37.0.0\"\
+        \ \\\n  \"ndk;29.0.14206865\"\n"
+    - name: Set up Flutter
+      uses: subosito/flutter-action@v2.23.0
+      with:
+        channel: stable
+        flutter-version: 3.50.1
+        cache: true
+    - name: Check out pinned native sources
+      shell: bash
+      run: "set -euo pipefail\nsource native/go_mobile_runtime/pins.env\n\ngit clone\
+        \ --depth 1 --branch \"$SING_BOX_TAG\" \\\n  https://github.com/SagerNet/sing-box.git\
+        \ \"$RUNNER_TEMP/sing-box\"\ngit clone --depth 1 --branch \"$IPTPROXY_TAG\"\
+        \ \\\n  --recurse-submodules \\\n  https://github.com/tladesignz/IPtProxy.git\
+        \ \"$RUNNER_TEMP/IPtProxy\"\ngit -C \"$RUNNER_TEMP/sing-box\" checkout \"\
+        $SING_BOX_COMMIT\"\ntest \"$(git -C \"$RUNNER_TEMP/sing-box\" rev-parse HEAD)\"\
+        \ = \"$SING_BOX_COMMIT\"\ngit -C \"$RUNNER_TEMP/IPtProxy\" checkout \"$IPTPROXY_COMMIT\"\
+        \ntest \"$(git -C \"$RUNNER_TEMP/IPtProxy\" rev-parse HEAD)\" = \"$IPTPROXY_COMMIT\"\
+        \ngit -C \"$RUNNER_TEMP/IPtProxy\" submodule update --init --recursive dnstt\n"
+    - name: Install Dart tools
+      shell: bash
+      run: 'set -euo pipefail
 
-      - name: Set up Java
-        uses: actions/setup-java@v6.2.0
-        with:
-          distribution: temurin
-          java-version: "17"
+        export PATH="$PATH:$HOME/.pub-cache/bin"
 
-      - name: Set up Go
-        uses: actions/setup-go@v7.0.0
-        with:
-          go-version: "1.26.10"
-          cache: true
+        dart pub global activate melos
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version: "20"
-          package-manager-cache: false
+        '
+    - name: Bootstrap workspace
+      shell: bash
+      run: 'set -euo pipefail
 
-      - name: Install Android SDK components
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          mkdir -p "$SDK_ROOT/cmdline-tools"
+        export PATH="$PATH:$HOME/.pub-cache/bin"
 
-          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-            curl -fL --retry 3 \
-              https://dl.google.com/android/repository/commandlinetools-linux-9862592_latest.zip \
-              -o /tmp/android-commandlinetools.zip
-            echo "177e20e12637e8e3ba2cbe5fe20b780c38c92bdd85a1633300bdc041e20b2036  /tmp/android-commandlinetools.zip" | sha256sum -c -
-            rm -rf /tmp/android-commandlinetools
-            mkdir -p /tmp/android-commandlinetools
-            unzip -q /tmp/android-commandlinetools.zip -d /tmp/android-commandlinetools
-            rm -rf "$SDK_ROOT/cmdline-tools/latest"
-            mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
-          fi
+        dart pub get
 
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+        melos bootstrap
 
-          set +e
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          sdkmanager_status=${PIPESTATUS[1]}
-          set -e
-          if [ "$sdkmanager_status" -ne 0 ]; then
-            exit "$sdkmanager_status"
-          fi
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37.0" \
-            "platform-tools" \
-            "build-tools;37.0.0" \
-            "ndk;29.0.14206865"
+        '
+    - name: 'Generate code (melos build: l10n + build_runner) and app assets'
+      shell: bash
+      run: 'set -euo pipefail
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          flutter-version: "3.50.1"
-          cache: true
+        export PATH="$PATH:$HOME/.pub-cache/bin"
 
-      - name: Check out pinned native sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          source native/go_mobile_runtime/pins.env
+        melos update-assets
 
-          git clone --depth 1 --branch "$SING_BOX_TAG" \
-            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
-          git clone --depth 1 --branch "$IPTPROXY_TAG" \
-            --recurse-submodules \
-            https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/IPtProxy"
-          git -C "$RUNNER_TEMP/sing-box" checkout "$SING_BOX_COMMIT"
-          test "$(git -C "$RUNNER_TEMP/sing-box" rev-parse HEAD)" = "$SING_BOX_COMMIT"
-          git -C "$RUNNER_TEMP/IPtProxy" checkout "$IPTPROXY_COMMIT"
-          test "$(git -C "$RUNNER_TEMP/IPtProxy" rev-parse HEAD)" = "$IPTPROXY_COMMIT"
-          git -C "$RUNNER_TEMP/IPtProxy" submodule update --init --recursive dnstt
+        melos build
 
-      - name: Install Dart tools
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          dart pub global activate melos
+        melos build-components
 
-      - name: Bootstrap workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          dart pub get
-          melos bootstrap
+        '
+    - name: Backport Android 17 permission constants
+      shell: bash
+      run: "set -euo pipefail\npermission_utils=\"$(find \"$HOME/.pub-cache/hosted/pub.dev\"\
+        \ \\\n  -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java'\
+        \ \\\n  -print -quit)\"\nif [ -z \"$permission_utils\" ]; then\n  echo \"\
+        permission_handler_android PermissionUtils.java not found\" >&2\n  exit 1\n\
+        fi\nsed -i \\\n  -e 's/Manifest\\.permission\\.ACCESS_LOCAL_NETWORK/\"android.permission.ACCESS_LOCAL_NETWORK\"\
+        /g' \\\n  -e 's/Build\\.VERSION_CODES\\.CINNAMON_BUN/37/g' \\\n  \"$permission_utils\"\
+        \n"
+    - name: Build combined Go runtime AAR
+      shell: bash
+      env:
+        SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+        IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+      run: 'set -euo pipefail
 
-      - name: "Generate code (melos build: l10n + build_runner) and app assets"
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          melos update-assets
-          melos build
-          melos build-components
+        export PATH
 
-      - name: Backport Android 17 permission constants
-        shell: bash
-        run: |
-          set -euo pipefail
-          permission_utils="$(find "$HOME/.pub-cache/hosted/pub.dev" \
-            -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java' \
-            -print -quit)"
-          if [ -z "$permission_utils" ]; then
-            echo "permission_handler_android PermissionUtils.java not found" >&2
-            exit 1
-          fi
-          sed -i \
-            -e 's/Manifest\.permission\.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' \
-            -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
-            "$permission_utils"
+        PATH="$PATH:$(go env GOPATH)/bin"
 
-      - name: Build combined Go runtime AAR
-        shell: bash
-        env:
-          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
-          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
-        run: |
-          set -euo pipefail
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
-          export PATH
-          melos build-go-runtime
+        export PATH
 
-      - name: Resolve release metadata
-        id: meta
-        shell: bash
-        run: |
-          set -euo pipefail
-          publish="false"
-          tag=""
-          version_name="${INPUT_VERSION_NAME:-}"
-          version_code="${INPUT_VERSION_CODE:-}"
+        melos build-go-runtime
 
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] || [ -n "${INPUT_VERSION_NAME:-}" ]; then
-            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-              tag="${GITHUB_REF_NAME}"
-              version_name="${tag#v}"
-            fi
-            publish="true"
-          fi
+        '
+    - name: Resolve release metadata
+      id: meta
+      shell: bash
+      run: "set -euo pipefail\npublish=\"false\"\ntag=\"\"\nversion_name=\"${INPUT_VERSION_NAME:-}\"\
+        \nversion_code=\"${INPUT_VERSION_CODE:-}\"\n\nif [ \"${GITHUB_REF_TYPE}\"\
+        \ = \"tag\" ] || [ -n \"${INPUT_VERSION_NAME:-}\" ]; then\n  if [ \"${GITHUB_REF_TYPE}\"\
+        \ = \"tag\" ]; then\n    tag=\"${GITHUB_REF_NAME}\"\n    version_name=\"${tag#v}\"\
+        \n  fi\n  publish=\"true\"\nfi\n\nif [ -z \"${version_code}\" ]; then\n  version_code=\"\
+        $(sed -n 's/^version:.*+\\([0-9][0-9]*\\).*/\\1/p' apps/weblibre/pubspec.yaml\
+        \ | head -n 1)\"\nfi\n\nprerelease=\"false\"\ncase \"${version_name}\" in\n\
+        \  *alpha*|*pre*) prerelease=\"true\" ;;\nesac\n\n{\n  echo \"tag=${tag}\"\
+        \n  echo \"version_name=${version_name}\"\n  echo \"version_code=${version_code}\"\
+        \n  echo \"prerelease=${prerelease}\"\n  echo \"publish=${publish}\"\n} >>\
+        \ \"$GITHUB_OUTPUT\"\n"
+    - name: Decode release keystore
+      id: keystore
+      shell: bash
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: "set -euo pipefail\nif [ -z \"${ANDROID_KEYSTORE_BASE64:-}\" ]; then\n\
+        \  echo \"is_release_signed=false\" >> \"$GITHUB_OUTPUT\"\n  echo \"No release\
+        \ keystore configured; builds will use the debug key.\"\n  exit 0\nfi\nif\
+        \ [ -z \"${KEY_ALIAS:-}\" ] || [ -z \"${KEY_PASSWORD:-}\" ]; then\n  echo\
+        \ \"ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are required with the release\
+        \ keystore.\" >&2\n  exit 1\nfi\necho \"$ANDROID_KEYSTORE_BASE64\" | base64\
+        \ --decode > \"$RUNNER_TEMP/weblibre-release.jks\"\nkeytool -list -keystore\
+        \ \"$RUNNER_TEMP/weblibre-release.jks\" \\\n  -storepass \"$KEY_PASSWORD\"\
+        \ -alias \"$KEY_ALIAS\" >/dev/null\n{\n  echo \"KEY_PATH=$RUNNER_TEMP/weblibre-release.jks\"\
+        \n  echo \"KEY_ALIAS=$KEY_ALIAS\"\n  echo \"KEY_PASSWORD=$KEY_PASSWORD\"\n\
+        } >> \"$GITHUB_ENV\"\necho \"is_release_signed=true\" >> \"$GITHUB_OUTPUT\"\
+        \n"
+    - name: Require signing for tag releases
+      if: steps.meta.outputs.publish == 'true' && steps.keystore.outputs.is_release_signed
+        != 'true'
+      run: 'echo "::error::Tag releases require ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS,
+        and ANDROID_KEY_PASSWORD secrets."
 
-          if [ -z "${version_code}" ]; then
-            version_code="$(sed -n 's/^version:.*+\([0-9][0-9]*\).*/\1/p' apps/weblibre/pubspec.yaml | head -n 1)"
-          fi
+        exit 1
 
-          prerelease="false"
-          case "${version_name}" in
-            *alpha*|*pre*) prerelease="true" ;;
-          esac
-
-          {
-            echo "tag=${tag}"
-            echo "version_name=${version_name}"
-            echo "version_code=${version_code}"
-            echo "prerelease=${prerelease}"
-            echo "publish=${publish}"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Decode release keystore
-        id: keystore
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-            echo "is_release_signed=false" >> "$GITHUB_OUTPUT"
-            echo "No release keystore configured; builds will use the debug key."
-            exit 0
-          fi
-          if [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
-            echo "ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are required with the release keystore." >&2
-            exit 1
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/weblibre-release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/weblibre-release.jks" \
-            -storepass "$KEY_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          {
-            echo "KEY_PATH=$RUNNER_TEMP/weblibre-release.jks"
-            echo "KEY_ALIAS=$KEY_ALIAS"
-            echo "KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-          echo "is_release_signed=true" >> "$GITHUB_OUTPUT"
-
-      - name: Require signing for tag releases
-        if: steps.meta.outputs.publish == 'true' && steps.keystore.outputs.is_release_signed != 'true'
-        run: |
-          echo "::error::Tag releases require ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets."
-          exit 1
-
-      - name: Build release APKs
-        shell: bash
-        env:
-          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
-          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
-        run: |
-          set -euo pipefail
-          cd apps/weblibre
-          for flavor in githubStable githubStableImpeller githubAlpha githubAlphaImpeller; do
-            flutter build apk --release \
-              --flavor "$flavor" \
-              --target-platform android-arm64 \
-              --split-per-abi \
-              --build-number "$VERSION_CODE" \
-              --build-name "$VERSION_NAME" \
-              --no-tree-shake-icons
-          done
-
-      - name: Collect APKs and checksums
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p release/apks
-          shopt -s nullglob
-
-          # Flutter names split APKs app-<abi>-<lowercased flavor>-release.apk.
-          # The ABI contains dashes (arm64-v8a, armeabi-v7a), so match the
-          # known flavor as a suffix and treat the prefix as the ABI.
-          for src in apps/weblibre/build/app/outputs/flutter-apk/*-release.apk; do
-            base="${src##*/}"
-            name="${base#app-}"
-            name="${name%-release.apk}"
-            newflavor=""
-            abi=""
-            for candidate in githubstableimpeller githubalphaimpeller githubstable githubalpha; do
-              if [ "${name##*"$candidate"}" != "$name" ] && [ "${name%"$candidate"}" != "$name" ]; then
-                newflavor="$candidate"
-                abi="${name%"$candidate"}"
-                abi="${abi%-}"
-                break
-              fi
-            done
-            if [ -z "$newflavor" ]; then
-              echo "Unrecognized APK flavor in $base" >&2
-              exit 1
-            fi
-            case "$newflavor" in
-              githubstable) canonical="stable" ;;
-              githubstableimpeller) canonical="stableImpeller" ;;
-              githubalpha) canonical="alpha" ;;
-              githubalphaimpeller) canonical="alphaImpeller" ;;
-            esac
-            cp -v "$src" "release/apks/app-${canonical}-${abi}-release.apk"
-          done
-
-          shopt -s nullglob
-          apks=( release/apks/*.apk )
-          if [ "${#apks[@]}" -ne 4 ]; then
-            echo "Expected 4 release APKs (4 flavors), found ${#apks[@]}." >&2
-            exit 1
-          fi
-          if [ -n "$(find release/apks -maxdepth 1 -type f -iname '*debug*.apk' -print -quit)" ]; then
-            echo "Debug APK found in release output." >&2
-            exit 1
-          fi
-          for apk in "${apks[@]}"; do
-            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
-          done
-          (cd release/apks && sha256sum -- *.apk > SHA256SUMS.txt)
-
-      - name: Upload APK artifacts
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: WebLibre-APK-${{ github.run_number }}
-          path: release/apks
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Create GitHub release
-        if: steps.meta.outputs.publish == 'true' && steps.keystore.outputs.is_release_signed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
-          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
-        run: |
-          set -euo pipefail
-          args=( "$TAG" --title "WebLibre $VERSION_NAME" --generate-notes --verify-tag )
-          if [ "${PRERELEASE}" = "true" ]; then
-            args+=( --prerelease )
-          fi
-          gh release create "${args[@]}" \
-            release/apks/*.apk \
-            release/apks/SHA256SUMS.txt
-
-      - name: Write job summary
-        if: always()
-        shell: bash
-        env:
-          TAG: ${{ steps.meta.outputs.tag }}
-          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
-          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
-          PUBLISH: ${{ steps.meta.outputs.publish }}
-          SIGNED: ${{ steps.keystore.outputs.is_release_signed }}
-        run: |
-          {
-            echo "## WebLibre Android APKs"
-            echo ""
-            echo "- Tag: ${TAG:-_none_}"
-            echo "- Version name: ${VERSION_NAME:-_none_}"
-            echo "- Version code: ${VERSION_CODE:-_none_}"
-            echo "- Publish: ${PUBLISH}"
-            echo "- Release signed: ${SIGNED}"
-            echo ""
-            echo "APKs:"
-            echo '```'
-            ls -1 release/apks 2>/dev/null || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        '
+    - name: Build release APKs
+      shell: bash
+      env:
+        VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+      run: "set -euo pipefail\ncd apps/weblibre\nfor flavor in githubStable githubStableImpeller\
+        \ githubAlpha githubAlphaImpeller; do\n  flutter build apk --release \\\n\
+        \    --flavor \"$flavor\" \\\n    --target-platform android-arm64 \\\n   \
+        \ --split-per-abi \\\n    --build-number \"$VERSION_CODE\" \\\n    --build-name\
+        \ \"$VERSION_NAME\" \\\n    --no-tree-shake-icons\ndone\n"
+    - name: Collect APKs and checksums
+      shell: bash
+      run: "set -euo pipefail\nmkdir -p release/apks\nshopt -s nullglob\n\n# Flutter\
+        \ names split APKs app-<abi>-<lowercased flavor>-release.apk.\n# The ABI contains\
+        \ dashes (arm64-v8a, armeabi-v7a), so match the\n# known flavor as a suffix\
+        \ and treat the prefix as the ABI.\nfor src in apps/weblibre/build/app/outputs/flutter-apk/*-release.apk;\
+        \ do\n  base=\"${src##*/}\"\n  name=\"${base#app-}\"\n  name=\"${name%-release.apk}\"\
+        \n  newflavor=\"\"\n  abi=\"\"\n  for candidate in githubstableimpeller githubalphaimpeller\
+        \ githubstable githubalpha; do\n    if [ \"${name##*\"$candidate\"}\" != \"\
+        $name\" ] && [ \"${name%\"$candidate\"}\" != \"$name\" ]; then\n      newflavor=\"\
+        $candidate\"\n      abi=\"${name%\"$candidate\"}\"\n      abi=\"${abi%-}\"\
+        \n      break\n    fi\n  done\n  if [ -z \"$newflavor\" ]; then\n    echo\
+        \ \"Unrecognized APK flavor in $base\" >&2\n    exit 1\n  fi\n  case \"$newflavor\"\
+        \ in\n    githubstable) canonical=\"stable\" ;;\n    githubstableimpeller)\
+        \ canonical=\"stableImpeller\" ;;\n    githubalpha) canonical=\"alpha\" ;;\n\
+        \    githubalphaimpeller) canonical=\"alphaImpeller\" ;;\n  esac\n  cp -v\
+        \ \"$src\" \"release/apks/app-${canonical}-${abi}-release.apk\"\ndone\n\n\
+        shopt -s nullglob\napks=( release/apks/*.apk )\nif [ \"${#apks[@]}\" -ne 4\
+        \ ]; then\n  echo \"Expected 4 release APKs (4 flavors), found ${#apks[@]}.\"\
+        \ >&2\n  exit 1\nfi\nif [ -n \"$(find release/apks -maxdepth 1 -type f -iname\
+        \ '*debug*.apk' -print -quit)\" ]; then\n  echo \"Debug APK found in release\
+        \ output.\" >&2\n  exit 1\nfi\nfor apk in \"${apks[@]}\"; do\n  \"$ANDROID_HOME/build-tools/37.0.0/apksigner\"\
+        \ verify \"$apk\"\ndone\n(cd release/apks && sha256sum -- *.apk > SHA256SUMS.txt)\n"
+    - name: Decompress APKs and extract manifests
+      run: "set -euo pipefail\nmkdir -p extracted_manifests\nfor apk in release/apks/*.apk;\
+        \ do\n  base=$(basename \"$apk\" .apk)\n  # Extract AndroidManifest.xml from\
+        \ APK (APK is a ZIP file)\n  unzip -o \"$apk\" AndroidManifest.xml -d extracted_manifests/$base\
+        \ 2>/dev/null || echo \"No manifest in $apk\"\ndone\necho \"Extracted manifests:\"\
+        \nls extracted_manifests/"
+      if: always()
+    - name: Upload APK artifacts
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: WebLibre-APK-${{ github.run_number }}
+        path: release/apks
+        if-no-files-found: error
+        retention-days: 30
+    - name: Create GitHub release
+      if: steps.meta.outputs.publish == 'true' && steps.keystore.outputs.is_release_signed
+        == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ steps.meta.outputs.tag }}
+        VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+      run: "set -euo pipefail\nargs=( \"$TAG\" --title \"WebLibre $VERSION_NAME\"\
+        \ --generate-notes --verify-tag )\nif [ \"${PRERELEASE}\" = \"true\" ]; then\n\
+        \  args+=( --prerelease )\nfi\ngh release create \"${args[@]}\" \\\n  release/apks/*.apk\
+        \ \\\n  release/apks/SHA256SUMS.txt\n"
+    - name: Write job summary
+      if: always()
+      shell: bash
+      env:
+        TAG: ${{ steps.meta.outputs.tag }}
+        VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+        PUBLISH: ${{ steps.meta.outputs.publish }}
+        SIGNED: ${{ steps.keystore.outputs.is_release_signed }}
+      run: "{\n  echo \"## WebLibre Android APKs\"\n  echo \"\"\n  echo \"- Tag: ${TAG:-_none_}\"\
+        \n  echo \"- Version name: ${VERSION_NAME:-_none_}\"\n  echo \"- Version code:\
+        \ ${VERSION_CODE:-_none_}\"\n  echo \"- Publish: ${PUBLISH}\"\n  echo \"-\
+        \ Release signed: ${SIGNED}\"\n  echo \"\"\n  echo \"APKs:\"\n  echo '```'\n\
+        \  ls -1 release/apks 2>/dev/null || true\n  echo '```'\n} >> \"$GITHUB_STEP_SUMMARY\""
