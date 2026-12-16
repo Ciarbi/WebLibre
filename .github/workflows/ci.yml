@@ -453,6 +453,6 @@ jobs:
             echo "## Android APK Build Summary"
             echo ""
             echo "- Tag: ${{ github.ref_name }}"
-            echo "- Stable APKs: $(ls dist/apks/stable/*.apk 2>/dev/null | wc -l) files"
-            echo "- Alpha APKs: $(ls dist/apks/alpha/*.apk 2>/dev/null | wc -l) files"
+            echo "- Stable APKs: $(find dist/apks/stable -name '*.apk' 2>/dev/null | wc -l) files"
+            echo "- Alpha APKs: $(find dist/apks/alpha -name '*.apk' 2>/dev/null | wc -l) files"
           } >> "$GITHUB_STEP_SUMMARY"
