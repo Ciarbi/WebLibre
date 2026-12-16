@@ -12,7 +12,6 @@ name: Build APK for Flavor
         required: false
         default: ""
 
-parameterized: true
 
 env:
   FLAVOR: ${{ inputs.flavor }}
