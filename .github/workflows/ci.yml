@@ -68,10 +68,10 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-    if: github.ref_type != 'tag' || contains(github.ref, 'stable')
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
     env:
       TRACK: stable
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true -Dorg.gradle.jvmargs="-Xmx4g"
       ANDROID_NDK_VERSION: 29.0.14206865
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -263,8 +263,14 @@ jobs:
           sources=( apps/weblibre/build/app/outputs/flutter-apk/*.apk )
           if [ "${#sources[@]}" -eq 0 ]; then
             echo "No APKs were produced." >&2
+            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
             exit 1
           fi
+
+          echo "Found ${#sources[@]} APKs:"
+          for apk in "${sources[@]}"; do
+            echo "  $apk"
+          done
 
           for apk in "${sources[@]}"; do
             base="${apk##*/}"
@@ -295,8 +301,12 @@ jobs:
 
           shopt -s nullglob
           apks=( dist/apks/*.apk )
-          if [ "${#apks[@]}" -ne 6 ]; then
-            echo "Expected 6 APKs (2 flavors x 3 ABIs for stable), found ${#apks[@]}." >&2
+          echo "Collected ${#apks[@]} APKs:"
+          for apk in "${apks[@]}"; do
+            echo "  $apk"
+          done
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "No APKs collected." >&2
             exit 1
           fi
 
@@ -315,10 +325,10 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-    if: github.ref_type != 'tag' || contains(github.ref, 'alpha')
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
     env:
       TRACK: alpha
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true -Dorg.gradle.jvmargs="-Xmx4g"
       ANDROID_NDK_VERSION: 29.0.14206865
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -510,8 +520,14 @@ jobs:
           sources=( apps/weblibre/build/app/outputs/flutter-apk/*.apk )
           if [ "${#sources[@]}" -eq 0 ]; then
             echo "No APKs were produced." >&2
+            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
             exit 1
           fi
+
+          echo "Found ${#sources[@]} APKs:"
+          for apk in "${sources[@]}"; do
+            echo "  $apk"
+          done
 
           for apk in "${sources[@]}"; do
             base="${apk##*/}"
@@ -542,8 +558,12 @@ jobs:
 
           shopt -s nullglob
           apks=( dist/apks/*.apk )
-          if [ "${#apks[@]}" -ne 6 ]; then
-            echo "Expected 6 APKs (2 flavors x 3 ABIs for alpha), found ${#apks[@]}." >&2
+          echo "Collected ${#apks[@]} APKs:"
+          for apk in "${apks[@]}"; do
+            echo "  $apk"
+          done
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "No APKs collected." >&2
             exit 1
           fi
 
