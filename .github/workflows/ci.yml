@@ -196,6 +196,7 @@ jobs:
           find "$HOME/.pub-cache/hosted/pub.dev" \
             -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java' \
             -print -quit > "$RUNNER_TEMP/permission_utils"
+          permission_utils=$(cat "$RUNNER_TEMP/permission_utils")
           if [ -z "$permission_utils" ]; then
             echo "permission_handler_android PermissionUtils.java not found" >&2
             exit 1
@@ -403,6 +404,7 @@ jobs:
           find "$HOME/.pub-cache/hosted/pub.dev" \
             -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java' \
             -print -quit > "$RUNNER_TEMP/permission_utils"
+          permission_utils=$(cat "$RUNNER_TEMP/permission_utils")
           if [ -z "$permission_utils" ]; then
             echo "permission_handler_android PermissionUtils.java not found" >&2
             exit 1
