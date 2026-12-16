@@ -21,6 +21,15 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "melos.yaml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/apk-release.yml"
+      - "apps/weblibre/pubspec.yaml"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "melos.yaml"
 
 permissions:
   contents: write
