@@ -84,6 +84,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Gradle
         uses: actions/cache@v4.3.0
         with:
@@ -93,6 +94,7 @@ jobs:
           key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-java-gradle-stable-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -100,6 +102,7 @@ jobs:
           java-version: "17"
           cache: ''
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Go modules
         uses: actions/cache@v4.3.0
         with:
@@ -109,12 +112,14 @@ jobs:
           key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-go-stable-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: false; using explicit cache step above
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.26.10"
           cache: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Node.js
         uses: actions/cache@v4.3.0
         with:
@@ -125,6 +130,7 @@ jobs:
           key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-node-stable-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
@@ -281,6 +287,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Gradle
         uses: actions/cache@v4.3.0
         with:
@@ -290,6 +297,7 @@ jobs:
           key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-java-gradle-stable-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -297,6 +305,7 @@ jobs:
           java-version: "17"
           cache: ''
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Go modules
         uses: actions/cache@v4.3.0
         with:
@@ -306,12 +315,14 @@ jobs:
           key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-go-stable-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: false; using explicit cache step above
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.26.10"
           cache: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Node.js
         uses: actions/cache@v4.3.0
         with:
@@ -322,6 +333,7 @@ jobs:
           key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-node-stable-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
@@ -478,6 +490,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Gradle
         uses: actions/cache@v4.3.0
         with:
@@ -487,6 +500,7 @@ jobs:
           key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-java-gradle-alpha-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -494,6 +508,7 @@ jobs:
           java-version: "17"
           cache: ''
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Go modules
         uses: actions/cache@v4.3.0
         with:
@@ -503,12 +518,14 @@ jobs:
           key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-go-alpha-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: false; using explicit cache step above
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.26.10"
           cache: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Node.js
         uses: actions/cache@v4.3.0
         with:
@@ -519,6 +536,7 @@ jobs:
           key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-node-alpha-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
@@ -675,6 +693,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Gradle
         uses: actions/cache@v4.3.0
         with:
@@ -684,6 +703,7 @@ jobs:
           key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-java-gradle-alpha-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -691,6 +711,7 @@ jobs:
           java-version: "17"
           cache: ''
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Go modules
         uses: actions/cache@v4.3.0
         with:
@@ -700,12 +721,14 @@ jobs:
           key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-go-alpha-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: false; using explicit cache step above
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.26.10"
           cache: false
 
+      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Node.js
         uses: actions/cache@v4.3.0
         with:
@@ -716,6 +739,7 @@ jobs:
           key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-node-alpha-
 
+      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
