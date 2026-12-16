@@ -90,18 +90,24 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
+          cache-key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          cache-restore-keys: ${{ runner.os }}-java-gradle-stable-
 
       - name: Set up Go
         uses: actions/setup-go@v7.0.0
         with:
           go-version: "1.26.10"
           cache: true
+          cache-key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
+          cache-restore-keys: ${{ runner.os }}-go-stable-
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
           node-version: "20"
           package-manager-cache: false
+          cache-key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          cache-restore-keys: ${{ runner.os }}-node-stable-
 
       - name: Install Android SDK components
         shell: bash
@@ -143,7 +149,7 @@ jobs:
         with:
           channel: stable
           flutter-version: "3.50.1"
-          cache: true
+          cache: false
 
       - name: Backport Android 17 permission constants
         shell: bash
@@ -253,18 +259,24 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
+          cache-key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          cache-restore-keys: ${{ runner.os }}-java-gradle-alpha-
 
       - name: Set up Go
         uses: actions/setup-go@v7.0.0
         with:
           go-version: "1.26.10"
           cache: true
+          cache-key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
+          cache-restore-keys: ${{ runner.os }}-go-alpha-
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
           node-version: "20"
           package-manager-cache: false
+          cache-key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          cache-restore-keys: ${{ runner.os }}-node-alpha-
 
       - name: Install Android SDK components
         shell: bash
@@ -306,7 +318,7 @@ jobs:
         with:
           channel: stable
           flutter-version: "3.50.1"
-          cache: true
+          cache: false
 
       - name: Backport Android 17 permission constants
         shell: bash
@@ -448,11 +460,13 @@ jobs:
       - name: Write job summary
         if: always()
         shell: bash
+        env:
+          TAG_NAME: ${{ github.ref_name }}
         run: |
           {
             echo "## Android APK Build Summary"
             echo ""
-            echo "- Tag: ${{ github.ref_name }}"
+            echo "- Tag: $TAG_NAME"
             echo "- Stable APKs: $(find dist/apks/stable -name '*.apk' 2>/dev/null | wc -l) files"
             echo "- Alpha APKs: $(find dist/apks/alpha -name '*.apk' 2>/dev/null | wc -l) files"
           } >> "$GITHUB_STEP_SUMMARY"
