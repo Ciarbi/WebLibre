@@ -256,11 +256,25 @@ jobs:
             --target-platform android-arm64 \
             --no-tree-shake-icons
 
+      - name: Find and upload Stable Skia arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubStable*" -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "No APK found for githubStable" >&2
+            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
+            exit 1
+          fi
+          echo "Found APK: $APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_OUTPUT"
+          cp "$APK" "dist/app-githubStable-release.apk"
+
       - name: Upload Stable Skia arm64 APK
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Stable-Skia-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStable-release.apk
+          path: dist/app-githubStable-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -459,11 +473,24 @@ jobs:
             --target-platform android-arm64 \
             --no-tree-shake-icons
 
+      - name: Find and upload Stable Impeller arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubStableImpeller*" -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "No APK found for githubStableImpeller" >&2
+            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
+            exit 1
+          fi
+          echo "Found APK: $APK"
+          cp "$APK" "dist/app-githubStableImpeller-release.apk"
+
       - name: Upload Stable Impeller arm64 APK
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Stable-Impeller-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStableImpeller-release.apk
+          path: dist/app-githubStableImpeller-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -662,11 +689,24 @@ jobs:
             --target-platform android-arm64 \
             --no-tree-shake-icons
 
+      - name: Find and upload Alpha Skia arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubAlpha*" -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "No APK found for githubAlpha" >&2
+            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
+            exit 1
+          fi
+          echo "Found APK: $APK"
+          cp "$APK" "dist/app-githubAlpha-release.apk"
+
       - name: Upload Alpha Skia arm64 APK
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Alpha-Skia-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlpha-release.apk
+          path: dist/app-githubAlpha-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -865,11 +905,24 @@ jobs:
             --target-platform android-arm64 \
             --no-tree-shake-icons
 
+      - name: Find and upload Alpha Impeller arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubAlphaImpeller*" -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "No APK found for githubAlphaImpeller" >&2
+            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
+            exit 1
+          fi
+          echo "Found APK: $APK"
+          cp "$APK" "dist/app-githubAlphaImpeller-release.apk"
+
       - name: Upload Alpha Impeller arm64 APK
         uses: actions/upload-artifact@v7.0.2
         with:
           name: WebLibre-Alpha-Impeller-arm64-${{ github.run_number }}
-          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlphaImpeller-release.apk
+          path: dist/app-githubAlphaImpeller-release.apk
           if-no-files-found: error
           retention-days: 30
 
