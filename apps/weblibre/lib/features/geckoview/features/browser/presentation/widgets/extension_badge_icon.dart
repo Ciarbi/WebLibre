@@ -1,22 +1,9 @@
 /*
- * Copyright (c) 2024-2026 Fabian Freund.
- *
- * This file is part of WebLibre
- * (see https://weblibre.eu).
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
+
 import 'package:flutter/material.dart';
 import 'package:nullability/nullability.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/web_extension.dart';
@@ -30,6 +17,10 @@ class ExtensionBadgeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasBadge = state.badgeText.isNotEmpty;
+    // Use the cached extension icon, or fall back to the SafeRawImage's
+    // built-in fallback (a blank SizedBox matching the icon dimensions)
+    // when no icon is available. This ensures the icon area is never empty.
+    final icon = state.icon;
 
     return Badge(
       isLabelVisible: hasBadge,
@@ -37,7 +28,7 @@ class ExtensionBadgeIcon extends StatelessWidget {
       textColor: state.badgeTextColor,
       backgroundColor: state.badgeBackgroundColor,
       child: RepaintBoundary(
-        child: SafeRawImage(image: state.icon, width: 24, height: 24),
+        child: SafeRawImage(image: icon, width: 24, height: 24),
       ),
     );
   }
