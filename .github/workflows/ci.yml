@@ -206,6 +206,36 @@ jobs:
             -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
             "$permission_utils"
 
+      - name: Check out pinned native sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          source native/go_mobile_runtime/pins.env
+
+          git clone --depth 1 --branch "$SING_BOX_TAG" \
+            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
+          git clone --depth 1 --branch "$IPTPROXY_TAG" \
+            --recurse-submodules \
+            https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/IPtProxy"
+          git -C "$RUNNER_TEMP/sing-box" checkout "$SING_BOX_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/sing-box" rev-parse HEAD)" = "$SING_BOX_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" checkout "$IPTPROXY_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/IPtProxy" rev-parse HEAD)" = "$IPTPROXY_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" submodule update --init --recursive dnstt
+
+      - name: Build combined Go runtime AAR
+        shell: bash
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+
       - name: Build stable APKs
         shell: bash
         run: |
@@ -413,6 +443,36 @@ jobs:
             -e 's/Manifest\.permission\.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' \
             -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
             "$permission_utils"
+
+      - name: Check out pinned native sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          source native/go_mobile_runtime/pins.env
+
+          git clone --depth 1 --branch "$SING_BOX_TAG" \
+            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
+          git clone --depth 1 --branch "$IPTPROXY_TAG" \
+            --recurse-submodules \
+            https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/IPtProxy"
+          git -C "$RUNNER_TEMP/sing-box" checkout "$SING_BOX_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/sing-box" rev-parse HEAD)" = "$SING_BOX_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" checkout "$IPTPROXY_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/IPtProxy" rev-parse HEAD)" = "$IPTPROXY_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" submodule update --init --recursive dnstt
+
+      - name: Build combined Go runtime AAR
+        shell: bash
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
 
       - name: Build alpha APKs
         shell: bash
