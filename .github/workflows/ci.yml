@@ -260,14 +260,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubStable*" -name "*.apk" | head -1)
+          APK=$(find apps/weblibre/build -type f -iname "*githubstable*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubStable" >&2
             find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
             exit 1
           fi
           echo "Found APK: $APK"
-          echo "APK_PATH=$APK" >> "$GITHUB_OUTPUT"
           cp "$APK" "dist/app-githubStable-release.apk"
 
       - name: Upload Stable Skia arm64 APK
@@ -477,7 +476,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubStableImpeller*" -name "*.apk" | head -1)
+          APK=$(find apps/weblibre/build -type f -iname "*githubstableimpeller*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubStableImpeller" >&2
             find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
@@ -693,7 +692,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubAlpha*" -name "*.apk" | head -1)
+          APK=$(find apps/weblibre/build -type f -iname "*githubalpha*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubAlpha" >&2
             find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
@@ -909,7 +908,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK=$(find apps/weblibre/build/app/outputs/flutter-apk -name "*githubAlphaImpeller*" -name "*.apk" | head -1)
+          APK=$(find apps/weblibre/build -type f -iname "*githubalphaimpeller*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "No APK found for githubAlphaImpeller" >&2
             find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
