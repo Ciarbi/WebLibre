@@ -397,13 +397,13 @@ jobs:
       contents: write
     steps:
       - name: Download stable APKs
-        uses: actions/download-artifact@v7.0.2
+        uses: actions/download-artifact@v4.3.0
         with:
           path: dist/apks/stable
           name: WebLibre-Stable-APK-${{ github.run_number }}
 
       - name: Download alpha APKs
-        uses: actions/download-artifact@v7.0.2
+        uses: actions/download-artifact@v4.3.0
         with:
           path: dist/apks/alpha
           name: WebLibre-Alpha-APK-${{ github.run_number }}
