@@ -61,8 +61,8 @@ jobs:
           advanced-security: false
           annotations: true
 
-  build-stable:
-    name: Build Stable APKs
+  build-stable-skia:
+    name: Build Stable (Skia, arm64)
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -84,7 +84,6 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
-      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Gradle
         uses: actions/cache@v4.3.0
         with:
@@ -94,7 +93,6 @@ jobs:
           key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-java-gradle-stable-
 
-      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -102,7 +100,6 @@ jobs:
           java-version: "17"
           cache: ''
 
-      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Go modules
         uses: actions/cache@v4.3.0
         with:
@@ -112,14 +109,12 @@ jobs:
           key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-go-stable-
 
-      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: false; using explicit cache step above
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.26.10"
           cache: false
 
-      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Node.js
         uses: actions/cache@v4.3.0
         with:
@@ -130,7 +125,6 @@ jobs:
           key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-node-stable-
 
-      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
@@ -245,81 +239,224 @@ jobs:
           melos build
           melos build-components
 
-      - name: Build stable APKs
+      - name: Build Stable Skia arm64 APK
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
-          melos run build-browser --no-select
-          melos run build-browser-impeller --no-select
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStable \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
 
-      - name: Collect stable APKs
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist/apks
-          shopt -s nullglob
-
-          sources=( apps/weblibre/build/app/outputs/flutter-apk/*.apk )
-          if [ "${#sources[@]}" -eq 0 ]; then
-            echo "No APKs were produced." >&2
-            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
-            exit 1
-          fi
-
-          echo "Found ${#sources[@]} APKs:"
-          for apk in "${sources[@]}"; do
-            echo "  $apk"
-          done
-
-          for apk in "${sources[@]}"; do
-            base="${apk##*/}"
-            name="${base#app-}"
-            name="${name%-release.apk}"
-            newflavor=""
-            abi=""
-            for candidate in githubstableimpeller githubalphaimpeller githubstable githubalpha; do
-              if [ "${name##*"$candidate"}" != "$name" ] && [ "${name%"$candidate"}" != "$name" ]; then
-                newflavor="$candidate"
-                abi="${name%"$candidate"}"
-                abi="${abi%-}"
-                break
-              fi
-            done
-            if [ -z "$newflavor" ]; then
-              echo "Unrecognized APK flavor in $base" >&2
-              exit 1
-            fi
-            case "$newflavor" in
-              githubstable) canonical="stable" ;;
-              githubstableimpeller) canonical="stableImpeller" ;;
-              githubalpha) canonical="alpha" ;;
-              githubalphaimpeller) canonical="alphaImpeller" ;;
-            esac
-            cp -v "$apk" "dist/apks/app-${canonical}-${abi}-release.apk"
-          done
-
-          shopt -s nullglob
-          apks=( dist/apks/*.apk )
-          echo "Collected ${#apks[@]} APKs:"
-          for apk in "${apks[@]}"; do
-            echo "  $apk"
-          done
-          if [ "${#apks[@]}" -eq 0 ]; then
-            echo "No APKs collected." >&2
-            exit 1
-          fi
-
-      - name: Upload stable APKs
+      - name: Upload Stable Skia arm64 APK
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: WebLibre-Stable-APK-${{ github.run_number }}
-          path: dist/apks/*.apk
+          name: WebLibre-Stable-Skia-arm64-${{ github.run_number }}
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStable-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 30
 
-  build-alpha:
-    name: Build Alpha APKs
+  build-stable-impeller:
+    name: Build Stable (Impeller, arm64)
+    needs: security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
+    env:
+      TRACK: stable
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true -Dorg.gradle.jvmargs="-Xmx4g"
+      ANDROID_NDK_VERSION: 29.0.14206865
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Cache Gradle
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-java-gradle-stable-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-java-gradle-stable-
+
+      - name: Set up Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: ''
+
+      - name: Cache Go modules
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-stable-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-stable-
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: "1.26.10"
+          cache: false
+
+      - name: Cache Node.js
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/yarn
+            ~/.pnpm-store
+          key: ${{ runner.os }}-node-stable-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-node-stable-
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+          cache: ''
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            curl -fL --retry 3 \
+              https://dl.google.com/android/repository/commandlinetools-linux-9862592_latest.zip \
+              -o /tmp/android-commandlinetools.zip
+            echo "177e20e12637e8e3ba2cbe5fe20b780c38c92bdd85a1633300bdc041e20b2036  /tmp/android-commandlinetools.zip" | sha256sum -c -
+            rm -rf /tmp/android-commandlinetools
+            mkdir -p /tmp/android-commandlinetools
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+          set +e
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          sdkmanager_status=${PIPESTATUS[1]}
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" \
+            "platform-tools" \
+            "build-tools;37.0.0" \
+            "ndk;29.0.14206865"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: false
+
+      - name: Bootstrap dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          dart pub get
+          dart pub global activate melos
+          melos bootstrap
+
+      - name: Backport Android 17 permission constants
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$HOME/.pub-cache/hosted/pub.dev" \
+            -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java' \
+            -print -quit > "$RUNNER_TEMP/permission_utils"
+          permission_utils=$(cat "$RUNNER_TEMP/permission_utils")
+          if [ -z "$permission_utils" ]; then
+            echo "permission_handler_android PermissionUtils.java not found" >&2
+            exit 1
+          fi
+          sed -i \
+            -e 's/Manifest\.permission\.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' \
+            -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
+            "$permission_utils"
+
+      - name: Check out pinned native sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          source native/go_mobile_runtime/pins.env
+
+          git clone --depth 1 --branch "$SING_BOX_TAG" \
+            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
+          git clone --depth 1 --branch "$IPTPROXY_TAG" \
+            --recurse-submodules \
+            https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/IPtProxy"
+          git -C "$RUNNER_TEMP/sing-box" checkout "$SING_BOX_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/sing-box" rev-parse HEAD)" = "$SING_BOX_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" checkout "$IPTPROXY_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/IPtProxy" rev-parse HEAD)" = "$IPTPROXY_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" submodule update --init --recursive dnstt
+
+      - name: Build combined Go runtime AAR
+        shell: bash
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+
+      - name: Generate assets and code
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build Stable Impeller arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStableImpeller \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
+
+      - name: Upload Stable Impeller arm64 APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Stable-Impeller-arm64-${{ github.run_number }}
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubStableImpeller-arm64-v8a-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-skia:
+    name: Build Alpha (Skia, arm64)
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -341,7 +478,6 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
-      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Gradle
         uses: actions/cache@v4.3.0
         with:
@@ -351,7 +487,6 @@ jobs:
           key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-java-gradle-alpha-
 
-      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -359,7 +494,6 @@ jobs:
           java-version: "17"
           cache: ''
 
-      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Go modules
         uses: actions/cache@v4.3.0
         with:
@@ -369,14 +503,12 @@ jobs:
           key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
           restore-keys: ${{ runner.os }}-go-alpha-
 
-      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: false; using explicit cache step above
       - name: Set up Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.26.10"
           cache: false
 
-      # zizmor: ignore[cache-poisoning] - Using explicit actions/cache with hash-based keys; built-in caching disabled
       - name: Cache Node.js
         uses: actions/cache@v4.3.0
         with:
@@ -387,7 +519,6 @@ jobs:
           key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-node-alpha-
 
-      # zizmor: ignore[cache-poisoning] - Built-in caching disabled via cache: ''; using explicit cache step above
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
@@ -502,105 +633,260 @@ jobs:
           melos build
           melos build-components
 
-      - name: Build alpha APKs
+      - name: Build Alpha Skia arm64 APK
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$PATH:$HOME/.pub-cache/bin"
-          melos run build-browser-alpha --no-select
-          melos run build-browser-alpha-impeller --no-select
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlpha \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
 
-      - name: Collect alpha APKs
+      - name: Upload Alpha Skia arm64 APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Alpha-Skia-arm64-${{ github.run_number }}
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlpha-arm64-v8a-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-impeller:
+    name: Build Alpha (Impeller, arm64)
+    needs: security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    env:
+      TRACK: alpha
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.configureondemand=true -Dorg.gradle.jvmargs="-Xmx4g"
+      ANDROID_NDK_VERSION: 29.0.14206865
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Cache Gradle
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-java-gradle-alpha-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-java-gradle-alpha-
+
+      - name: Set up Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: ''
+
+      - name: Cache Go modules
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-alpha-${{ hashFiles('**/go.sum') }}
+          restore-keys: ${{ runner.os }}-go-alpha-
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: "1.26.10"
+          cache: false
+
+      - name: Cache Node.js
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/yarn
+            ~/.pnpm-store
+          key: ${{ runner.os }}-node-alpha-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-node-alpha-
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+          cache: ''
+
+      - name: Install Android SDK components
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist/apks
-          shopt -s nullglob
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
 
-          sources=( apps/weblibre/build/app/outputs/flutter-apk/*.apk )
-          if [ "${#sources[@]}" -eq 0 ]; then
-            echo "No APKs were produced." >&2
-            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
-            exit 1
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            curl -fL --retry 3 \
+              https://dl.google.com/android/repository/commandlinetools-linux-9862592_latest.zip \
+              -o /tmp/android-commandlinetools.zip
+            echo "177e20e12637e8e3ba2cbe5fe20b780c38c92bdd85a1633300bdc041e20b2036  /tmp/android-commandlinetools.zip" | sha256sum -c -
+            rm -rf /tmp/android-commandlinetools
+            mkdir -p /tmp/android-commandlinetools
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
           fi
 
-          echo "Found ${#sources[@]} APKs:"
-          for apk in "${sources[@]}"; do
-            echo "  $apk"
-          done
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-          for apk in "${sources[@]}"; do
-            base="${apk##*/}"
-            name="${base#app-}"
-            name="${name%-release.apk}"
-            newflavor=""
-            abi=""
-            for candidate in githubstableimpeller githubalphaimpeller githubstable githubalpha; do
-              if [ "${name##*"$candidate"}" != "$name" ] && [ "${name%"$candidate"}" != "$name" ]; then
-                newflavor="$candidate"
-                abi="${name%"$candidate"}"
-                abi="${abi%-}"
-                break
-              fi
-            done
-            if [ -z "$newflavor" ]; then
-              echo "Unrecognized APK flavor in $base" >&2
-              exit 1
-            fi
-            case "$newflavor" in
-              githubstable) canonical="stable" ;;
-              githubstableimpeller) canonical="stableImpeller" ;;
-              githubalpha) canonical="alpha" ;;
-              githubalphaimpeller) canonical="alphaImpeller" ;;
-            esac
-            cp -v "$apk" "dist/apks/app-${canonical}-${abi}-release.apk"
-          done
+          set +e
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          sdkmanager_status=${PIPESTATUS[1]}
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" \
+            "platform-tools" \
+            "build-tools;37.0.0" \
+            "ndk;29.0.14206865"
 
-          shopt -s nullglob
-          apks=( dist/apks/*.apk )
-          echo "Collected ${#apks[@]} APKs:"
-          for apk in "${apks[@]}"; do
-            echo "  $apk"
-          done
-          if [ "${#apks[@]}" -eq 0 ]; then
-            echo "No APKs collected." >&2
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: false
+
+      - name: Bootstrap dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          dart pub get
+          dart pub global activate melos
+          melos bootstrap
+
+      - name: Backport Android 17 permission constants
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$HOME/.pub-cache/hosted/pub.dev" \
+            -path '*/permission_handler_android-*/android/src/main/java/com/baseflow/permissionhandler/PermissionUtils.java' \
+            -print -quit > "$RUNNER_TEMP/permission_utils"
+          permission_utils=$(cat "$RUNNER_TEMP/permission_utils")
+          if [ -z "$permission_utils" ]; then
+            echo "permission_handler_android PermissionUtils.java not found" >&2
             exit 1
           fi
+          sed -i \
+            -e 's/Manifest\.permission\.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' \
+            -e 's/Build\.VERSION_CODES\.CINNAMON_BUN/37/g' \
+            "$permission_utils"
 
-      - name: Upload alpha APKs
+      - name: Check out pinned native sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          source native/go_mobile_runtime/pins.env
+
+          git clone --depth 1 --branch "$SING_BOX_TAG" \
+            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
+          git clone --depth 1 --branch "$IPTPROXY_TAG" \
+            --recurse-submodules \
+            https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/IPtProxy"
+          git -C "$RUNNER_TEMP/sing-box" checkout "$SING_BOX_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/sing-box" rev-parse HEAD)" = "$SING_BOX_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" checkout "$IPTPROXY_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/IPtProxy" rev-parse HEAD)" = "$IPTPROXY_COMMIT"
+          git -C "$RUNNER_TEMP/IPtProxy" submodule update --init --recursive dnstt
+
+      - name: Build combined Go runtime AAR
+        shell: bash
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+
+      - name: Generate assets and code
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build Alpha Impeller arm64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlphaImpeller \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
+
+      - name: Upload Alpha Impeller arm64 APK
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: WebLibre-Alpha-APK-${{ github.run_number }}
-          path: dist/apks/*.apk
+          name: WebLibre-Alpha-Impeller-arm64-${{ github.run_number }}
+          path: apps/weblibre/build/app/outputs/flutter-apk/app-githubAlphaImpeller-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 30
 
   release:
     name: Release
-    needs: [build-stable, build-alpha]
+    needs: [build-stable-skia, build-stable-impeller, build-alpha-skia, build-alpha-impeller]
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - name: Download stable APKs
+      - name: Download Stable Skia arm64
         uses: actions/download-artifact@v4.3.0
         with:
-          path: dist/apks/stable
-          name: WebLibre-Stable-APK-${{ github.run_number }}
+          path: dist/apks/stable-skia
+          name: WebLibre-Stable-Skia-arm64-${{ github.run_number }}
 
-      - name: Download alpha APKs
+      - name: Download Stable Impeller arm64
         uses: actions/download-artifact@v4.3.0
         with:
-          path: dist/apks/alpha
-          name: WebLibre-Alpha-APK-${{ github.run_number }}
+          path: dist/apks/stable-impeller
+          name: WebLibre-Stable-Impeller-arm64-${{ github.run_number }}
+
+      - name: Download Alpha Skia arm64
+        uses: actions/download-artifact@v4.3.0
+        with:
+          path: dist/apks/alpha-skia
+          name: WebLibre-Alpha-Skia-arm64-${{ github.run_number }}
+
+      - name: Download Alpha Impeller arm64
+        uses: actions/download-artifact@v4.3.0
+        with:
+          path: dist/apks/alpha-impeller
+          name: WebLibre-Alpha-Impeller-arm64-${{ github.run_number }}
 
       - name: Generate checksums
         shell: bash
         run: |
           set -euo pipefail
-          for dir in dist/apks/stable dist/apks/alpha; do
+          for dir in dist/apks/*; do
             (cd "$dir" && sha256sum -- *.apk > SHA256SUMS.txt)
           done
 
@@ -615,8 +901,10 @@ jobs:
             --title "WebLibre Stable" \
             --generate-notes \
             --verify-tag \
-            dist/apks/stable/*.apk \
-            dist/apks/stable/SHA256SUMS.txt
+            dist/apks/stable-skia/*.apk \
+            dist/apks/stable-skia/SHA256SUMS.txt \
+            dist/apks/stable-impeller/*.apk \
+            dist/apks/stable-impeller/SHA256SUMS.txt
 
       - name: Create GitHub release (Alpha)
         if: contains(github.ref, 'alpha')
@@ -630,8 +918,10 @@ jobs:
             --generate-notes \
             --verify-tag \
             --prerelease \
-            dist/apks/alpha/*.apk \
-            dist/apks/alpha/SHA256SUMS.txt
+            dist/apks/alpha-skia/*.apk \
+            dist/apks/alpha-skia/SHA256SUMS.txt \
+            dist/apks/alpha-impeller/*.apk \
+            dist/apks/alpha-impeller/SHA256SUMS.txt
 
       - name: Write job summary
         if: always()
@@ -643,6 +933,8 @@ jobs:
             echo "## Android APK Build Summary"
             echo ""
             echo "- Tag: $TAG_NAME"
-            echo "- Stable APKs: $(find dist/apks/stable -name '*.apk' 2>/dev/null | wc -l) files"
-            echo "- Alpha APKs: $(find dist/apks/alpha -name '*.apk' 2>/dev/null | wc -l) files"
+            echo "- Stable Skia arm64: $(find dist/apks/stable-skia -name '*.apk' 2>/dev/null | wc -l) file"
+            echo "- Stable Impeller arm64: $(find dist/apks/stable-impeller -name '*.apk' 2>/dev/null | wc -l) file"
+            echo "- Alpha Skia arm64: $(find dist/apks/alpha-skia -name '*.apk' 2>/dev/null | wc -l) file"
+            echo "- Alpha Impeller arm64: $(find dist/apks/alpha-impeller -name '*.apk' 2>/dev/null | wc -l) file"
           } >> "$GITHUB_STEP_SUMMARY"
