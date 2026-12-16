@@ -236,6 +236,15 @@ jobs:
           export PATH
           melos build-go-runtime
 
+      - name: Generate assets and code
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
       - name: Build stable APKs
         shell: bash
         run: |
@@ -473,6 +482,15 @@ jobs:
           PATH="$PATH:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
+
+      - name: Generate assets and code
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
 
       - name: Build alpha APKs
         shell: bash
