@@ -417,7 +417,7 @@ jobs:
           done
 
       - name: Create GitHub release (Stable)
-        if: !contains(github.ref, 'alpha')
+        if: "!contains(github.ref, 'alpha')"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
