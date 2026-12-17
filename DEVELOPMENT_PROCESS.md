@@ -275,9 +275,18 @@ Em `pubspec.yaml` (raiz), adicionar à seção `melos.scripts`:
 test:
   description: Run all tests in workspace
   packageFilters:
-    noDependsOn: melos
+    scope:
+      - weblibre
+      - flutter_mozilla_components
+      - flutter_tor
+      - simple_intent_receiver
+      - locale_resolver
+      - speech_to_text_dialog
+      - flutter_singbox_proxy
   exec: flutter test --coverage
 ```
+
+Example packages are excluded (they only contain boilerplate widget tests).
 
 ---
 

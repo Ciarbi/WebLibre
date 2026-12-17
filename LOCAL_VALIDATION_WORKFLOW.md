@@ -53,7 +53,7 @@ find scripts native -name '*.sh' -print0 | xargs -0 shellcheck -S error -x
 gh actions-lock --verify-local
 
 # Ou verifica completo (com network)
-gh actions-lock --verify --ignore-local-actions
+gh actions-lock --verify
 ```
 
 ### 5. Zizmor Security Scan Local
@@ -137,15 +137,8 @@ fi
 
 # 9. Check for common issues
 run_check "No 'on:' unquoted" bash -c "! grep -q '^on:' .github/workflows/ci.yml || (echo 'ERROR: on: must be quoted as \"on\":' && exit 1)"
-run_check "No \$/ local refs in workflow" bash -c "! grep -q 'uses: \$/' .github/workflows/ci.yml || (echo 'ERROR: Use ./.github/actions/... format' && exit 1)"
-run_check "Action pins have version comments" bash -c "
-    if grep -q 'uses:.*@[a-f0-9]\{40\}' .github/actions/setup-build-env/action.yml; then
-        if ! grep -B1 'uses:.*@[a-f0-9]\{40\}' .github/actions/setup-build-env/action.yml | grep -q '# '; then
-            echo 'ERROR: Hash pins need version comments (# vX.Y.Z)'
-            exit 1
-        fi
-    fi
-"
+run_check "Local action refs use \$/ self-reference" bash -c "! grep -q 'uses: \./\.github/actions' .github/workflows/ci.yml || (echo 'ERROR: Use \$/.github/actions/... for same-repo action refs' && exit 1)"
+run_check "Action pins use version tags" bash -c "! grep -q 'uses:.*@[a-f0-9]\{40\}' .github/actions/setup-build-env/action.yml || (echo 'ERROR: Use version tag refs (e.g. actions/cache@v4.3.0) in action.yml' && exit 1)"
 
 echo -e "\n=== RESULT ==="
 if [ $FAILED -eq 0 ]; then

@@ -132,7 +132,14 @@ melos:
     test:
       description: Run all Dart tests in the workspace with coverage
       packageFilters:
-        noDependsOn: melos
+        scope:
+          - weblibre
+          - flutter_mozilla_components
+          - flutter_tor
+          - simple_intent_receiver
+          - locale_resolver
+          - speech_to_text_dialog
+          - flutter_singbox_proxy
       exec: flutter test --coverage
 
     build-browser:

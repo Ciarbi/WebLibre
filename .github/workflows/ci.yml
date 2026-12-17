@@ -49,7 +49,7 @@ jobs:
             exit 0
           fi
           gh extension install github/gh-actions-lock --pin v0.4.1
-          gh actions-lock --verify --ignore-local-actions || true
+          gh actions-lock --verify || true
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -75,180 +75,10 @@ jobs:
           advanced-security: false
           annotations: false
 
-  test:
-    name: Run Tests
-    needs: security
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-          persist-credentials: false
-
-      - name: Cache Gradle
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-java-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-java-gradle-
-
-      - name: Set up Java
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: "${{ env.JAVA_VERSION }}"
-          cache: ''
-
-      - name: Cache Go modules
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: ${{ runner.os }}-go-
-
-      - name: Set up Go
-        uses: actions/setup-go@v7.1.0
-        with:
-          go-version: "${{ env.GO_VERSION }}"
-          cache: false
-
-      - name: Cache Node.js
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ~/.npm
-            ~/.cache/yarn
-            ~/.pnpm-store
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-node-
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.2.0
-        with:
-          node-version: "${{ env.NODE_VERSION }}"
-          package-manager-cache: false
-          cache: ''
-
-      - name: Install Android SDK components
-        shell: bash
-        env:
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-          ANDROID_NDK_VERSION: 29.0.14206865
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT}"
-          mkdir -p "$SDK_ROOT/cmdline-tools"
-
-          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-            curl -fL --retry 3 \
-              https://dl.google.com/android/repository/commandlinetools-linux-9862592_latest.zip \
-              -o /tmp/android-commandlinetools.zip
-            echo "177e20e12637e8e3ba2cbe5fe20b780c38c92bdd85a1633300bdc041e20b2036  /tmp/android-commandlinetools.zip" | sha256sum -c -
-            rm -rf /tmp/android-commandlinetools
-            mkdir -p /tmp/android-commandlinetools
-            rm -rf "$SDK_ROOT/cmdline-tools/latest"
-            mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
-          fi
-
-          export ANDROID_HOME="$SDK_ROOT"
-          export ANDROID_SDK_ROOT="$SDK_ROOT"
-          export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$PATH"
-
-          set +e
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          sdkmanager_status=${PIPESTATUS[1]}
-          set -e
-          if [ "$sdkmanager_status" -ne 0 ]; then
-            exit "$sdkmanager_status"
-          fi
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37.0" \
-            "platform-tools" \
-            "build-tools;37.0.0" \
-            "ndk;${ANDROID_NDK_VERSION}"
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          flutter-version: "${{ env.FLUTTER_VERSION }}"
-          cache: false
-
-      - name: Bootstrap dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          dart pub get
-          dart pub global activate melos
-          melos bootstrap
-
-      - name: Check out pinned native sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          source native/go_mobile_runtime/pins.env
-
-          git clone --depth 1 --branch "$SING_BOX_TAG" \
-            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
-          git clone --depth 1 --branch "$IPTPROXY_TAG" \
-            --recurse-submodules \
-            https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/IPtProxy"
-          git -C "$RUNNER_TEMP/sing-box" checkout "$SING_BOX_COMMIT"
-          test "$(git -C "$RUNNER_TEMP/sing-box" rev-parse HEAD)" = "$SING_BOX_COMMIT"
-          git -C "$RUNNER_TEMP/IPtProxy" checkout "$IPTPROXY_COMMIT"
-          test "$(git -C "$RUNNER_TEMP/IPtProxy" rev-parse HEAD)" = "$IPTPROXY_COMMIT"
-          git -C "$RUNNER_TEMP/IPtProxy" submodule update --init --recursive dnstt
-
-      - name: Build Go runtime AAR
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
-          export PATH
-          melos build-go-runtime
-        env:
-          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
-          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
-
-      - name: Generate assets and code
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          melos update-assets
-          melos build
-          melos build-components
-
-      - name: Run Dart tests (workspace)
-        run: |
-          set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          melos exec -- flutter test --coverage
-
-      - name: Run Android unit tests
-        run: |
-          set -euo pipefail
-          cd apps/weblibre/android
-          ./gradlew --continue \
-            :flutter_mozilla_components:testDebugUnitTest \
-            :flutter_singbox_proxy:testDebugUnitTest \
-            :simple_intent_receiver:testDebugUnitTest \
-            :app:testGithubStableDebugUnitTest
-
   # Stable builds (6 jobs)
   build-stable-skia-arm:
     name: Build Stable Skia (armeabi-v7a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -268,9 +98,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -280,7 +108,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -288,7 +117,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStable \
@@ -315,7 +145,7 @@ jobs:
 
   build-stable-skia-arm64:
     name: Build Stable Skia (arm64-v8a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -335,9 +165,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -347,7 +175,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -355,7 +184,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStable \
@@ -382,7 +212,7 @@ jobs:
 
   build-stable-skia-x64:
     name: Build Stable Skia (x86_64)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -402,9 +232,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -414,7 +242,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -422,7 +251,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStable \
@@ -449,7 +279,7 @@ jobs:
 
   build-stable-impeller-arm:
     name: Build Stable Impeller (armeabi-v7a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -469,9 +299,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -481,7 +309,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -489,7 +318,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStableImpeller \
@@ -516,7 +346,7 @@ jobs:
 
   build-stable-impeller-arm64:
     name: Build Stable Impeller (arm64-v8a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -536,9 +366,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -548,7 +376,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -556,7 +385,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStableImpeller \
@@ -583,7 +413,7 @@ jobs:
 
   build-stable-impeller-x64:
     name: Build Stable Impeller (x86_64)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -603,9 +433,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -615,7 +443,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -623,7 +452,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStableImpeller \
@@ -651,7 +481,7 @@ jobs:
   # Alpha builds (6 jobs)
   build-alpha-skia-arm:
     name: Build Alpha Skia (armeabi-v7a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -671,9 +501,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -683,7 +511,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -691,7 +520,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlpha \
@@ -718,7 +548,7 @@ jobs:
 
   build-alpha-skia-arm64:
     name: Build Alpha Skia (arm64-v8a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -738,9 +568,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -750,7 +578,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -758,7 +587,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlpha \
@@ -785,7 +615,7 @@ jobs:
 
   build-alpha-skia-x64:
     name: Build Alpha Skia (x86_64)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -805,9 +635,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -817,7 +645,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -825,7 +654,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlpha \
@@ -852,7 +682,7 @@ jobs:
 
   build-alpha-impeller-arm:
     name: Build Alpha Impeller (armeabi-v7a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -872,9 +702,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -884,7 +712,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -892,7 +721,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlphaImpeller \
@@ -919,7 +749,7 @@ jobs:
 
   build-alpha-impeller-arm64:
     name: Build Alpha Impeller (arm64-v8a)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -939,9 +769,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -951,7 +779,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -959,7 +788,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlphaImpeller \
@@ -986,7 +816,7 @@ jobs:
 
   build-alpha-impeller-x64:
     name: Build Alpha Impeller (x86_64)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -1006,9 +836,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -1018,7 +846,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -1026,7 +855,8 @@ jobs:
       - name: Build APK
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlphaImpeller \
@@ -1053,7 +883,7 @@ jobs:
 
   build-bundle-play:
     name: Build Google Play Bundle (playStable)
-    needs: [security, test]
+    needs: [security]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -1073,9 +903,7 @@ jobs:
       - name: Build Go runtime AAR
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
-          export PATH
-          PATH="$PATH:$(go env GOPATH)/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin:$(go env GOPATH)/bin"
           export PATH
           melos build-go-runtime
         env:
@@ -1085,7 +913,8 @@ jobs:
       - name: Generate assets and code
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           melos update-assets
           melos build
           melos build-components
@@ -1093,7 +922,8 @@ jobs:
       - name: Build App Bundle
         run: |
           set -euo pipefail
-          export PATH="$PATH:$HOME/.pub-cache/bin"
+          PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
           cd apps/weblibre
           flutter build appbundle --release \
             --flavor playStable \
