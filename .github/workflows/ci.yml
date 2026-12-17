@@ -89,7 +89,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup build environment
-        uses: $/.github/actions/setup-build-env
+        uses: ./.github/actions/setup-build-env
 
       - name: Build Go runtime AAR
         run: |
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup build environment
-        uses: $/.github/actions/setup-build-env
+        uses: ./.github/actions/setup-build-env
 
       - name: Build Go runtime AAR
         run: |
@@ -269,7 +269,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup build environment
-        uses: $/.github/actions/setup-build-env
+        uses: ./.github/actions/setup-build-env
 
       - name: Build Go runtime AAR
         run: |
@@ -336,7 +336,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup build environment
-        uses: $/.github/actions/setup-build-env
+        uses: ./.github/actions/setup-build-env
 
       - name: Build Go runtime AAR
         run: |
