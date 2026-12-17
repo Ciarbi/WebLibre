@@ -68,7 +68,7 @@ jobs:
         with:
           version: 1.32.0
           collect: all
-          persona: regular
+          persona: minimal
           advanced-security: false
           annotations: true
 
