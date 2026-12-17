@@ -2577,6 +2577,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Download all build artifacts
         shell: bash
@@ -2586,11 +2588,11 @@ jobs:
 
           # List all artifacts for this run and download matching ones
           # shellcheck disable=SC2086
-          gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts --jq '.artifacts[] | select(.name | startswith("WebLibre-")) | .name' | while IFS= read -r ARTIFACT_NAME; do
-            [ -z "$ARTIFACT_NAME" ] && continue
-            echo "Downloading artifact: $ARTIFACT_NAME"
+          gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts --jq '.artifacts[] | select(.name | startswith("WebLibre-")) | .id' | while IFS= read -r ARTIFACT_ID; do
+            [ -z "$ARTIFACT_ID" ] && continue
+            echo "Downloading artifact ID: $ARTIFACT_ID"
             # shellcheck disable=SC2086
-            gh api repos/${{ github.repository }}/actions/artifacts/${ARTIFACT_NAME}/zip > /tmp/artifact.zip
+            gh api repos/${{ github.repository }}/actions/artifacts/${ARTIFACT_ID}/zip > /tmp/artifact.zip
             unzip -o /tmp/artifact.zip -d dist/
           done
 
