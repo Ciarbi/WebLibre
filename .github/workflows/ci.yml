@@ -70,7 +70,7 @@ jobs:
           collect: all
           persona: auditor
           advanced-security: false
-          annotations: true
+          annotations: false
 
   test:
     name: Run Tests
