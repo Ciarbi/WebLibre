@@ -2574,88 +2574,48 @@ jobs:
       - build-alpha-impeller-x64
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'v')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
-      - name: Download Stable Skia (armeabi-v7a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/stable-skia
-          name: WebLibre-Stable-Skia-armeabi-v7a-${{ github.run_number }}
+      - name: Download all build artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/apks/stable-skia dist/apks/stable-impeller dist/apks/alpha-skia dist/apks/alpha-impeller
 
-      - name: Download Stable Skia (arm64-v8a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/stable-skia
-          name: WebLibre-Stable-Skia-arm64-v8a-${{ github.run_number }}
+          # List all artifacts for this run and download matching ones
+          # shellcheck disable=SC2086
+          gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts --jq '.artifacts[] | select(.name | startswith("WebLibre-")) | .name' | while IFS= read -r ARTIFACT_NAME; do
+            [ -z "$ARTIFACT_NAME" ] && continue
+            echo "Downloading artifact: $ARTIFACT_NAME"
+            # shellcheck disable=SC2086
+            gh api repos/${{ github.repository }}/actions/artifacts/${ARTIFACT_NAME}/zip > /tmp/artifact.zip
+            unzip -o /tmp/artifact.zip -d dist/
+          done
 
-      - name: Download Stable Skia (x86_64)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/stable-skia
-          name: WebLibre-Stable-Skia-x86_64-${{ github.run_number }}
-
-      - name: Download Stable Impeller (armeabi-v7a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/stable-impeller
-          name: WebLibre-Stable-Impeller-armeabi-v7a-${{ github.run_number }}
-
-      - name: Download Stable Impeller (arm64-v8a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/stable-impeller
-          name: WebLibre-Stable-Impeller-arm64-v8a-${{ github.run_number }}
-
-      - name: Download Stable Impeller (x86_64)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/stable-impeller
-          name: WebLibre-Stable-Impeller-x86_64-${{ github.run_number }}
-
-      - name: Download Alpha Skia (armeabi-v7a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/alpha-skia
-          name: WebLibre-Alpha-Skia-armeabi-v7a-${{ github.run_number }}
-
-      - name: Download Alpha Skia (arm64-v8a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/alpha-skia
-          name: WebLibre-Alpha-Skia-arm64-v8a-${{ github.run_number }}
-
-      - name: Download Alpha Skia (x86_64)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/alpha-skia
-          name: WebLibre-Alpha-Skia-x86_64-${{ github.run_number }}
-
-      - name: Download Alpha Impeller (armeabi-v7a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/alpha-impeller
-          name: WebLibre-Alpha-Impeller-armeabi-v7a-${{ github.run_number }}
-
-      - name: Download Alpha Impeller (arm64-v8a)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/alpha-impeller
-          name: WebLibre-Alpha-Impeller-arm64-v8a-${{ github.run_number }}
-
-      - name: Download Alpha Impeller (x86_64)
-        uses: actions/download-artifact@v4.3.0
-        with:
-          path: dist/apks/alpha-impeller
-          name: WebLibre-Alpha-Impeller-x86_64-${{ github.run_number }}
+          # Organize downloaded APKs into flavor directories
+          find dist -name "*.apk" -type f | while IFS= read -r APK; do
+            BASENAME=$(basename "$APK")
+            if [[ "$BASENAME" == *githubStable* ]] && [[ "$BASENAME" != *Impeller* ]]; then
+              cp "$APK" "dist/apks/stable-skia/"
+            elif [[ "$BASENAME" == *githubStableImpeller* ]]; then
+              cp "$APK" "dist/apks/stable-impeller/"
+            elif [[ "$BASENAME" == *githubAlpha* ]] && [[ "$BASENAME" != *Impeller* ]]; then
+              cp "$APK" "dist/apks/alpha-skia/"
+            elif [[ "$BASENAME" == *githubAlphaImpeller* ]]; then
+              cp "$APK" "dist/apks/alpha-impeller/"
+            fi
+          done
 
       - name: Generate checksums
         shell: bash
         run: |
           set -euo pipefail
           for dir in dist/apks/*; do
-            (cd "$dir" && sha256sum -- *.apk > SHA256SUMS.txt)
+            if [ -d "$dir" ] && ls "$dir"/*.apk >/dev/null 2>&1; then
+              (cd "$dir" && sha256sum -- *.apk > SHA256SUMS.txt)
+            fi
           done
 
       - name: Create GitHub release (Stable)
@@ -2665,14 +2625,20 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" \
-            --title "WebLibre Stable" \
-            --generate-notes \
-            --verify-tag \
-            dist/apks/stable-skia/*.apk \
-            dist/apks/stable-skia/SHA256SUMS.txt \
-            dist/apks/stable-impeller/*.apk \
-            dist/apks/stable-impeller/SHA256SUMS.txt
+          FILES=()
+          for dir in dist/apks/stable-skia dist/apks/stable-impeller; do
+            if [ -d "$dir" ] && ls "$dir"/*.apk >/dev/null 2>&1; then
+              FILES+=("$dir"/*.apk)
+              FILES+=("$dir"/SHA256SUMS.txt)
+            fi
+          done
+          if [ ${#FILES[@]} -gt 0 ]; then
+            gh release create "$TAG" \
+              --title "WebLibre Stable" \
+              --generate-notes \
+              --verify-tag \
+              "${FILES[@]}"
+          fi
 
       - name: Create GitHub release (Alpha)
         if: contains(github.ref, 'alpha')
@@ -2681,15 +2647,21 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" \
-            --title "WebLibre Alpha" \
-            --generate-notes \
-            --verify-tag \
-            --prerelease \
-            dist/apks/alpha-skia/*.apk \
-            dist/apks/alpha-skia/SHA256SUMS.txt \
-            dist/apks/alpha-impeller/*.apk \
-            dist/apks/alpha-impeller/SHA256SUMS.txt
+          FILES=()
+          for dir in dist/apks/alpha-skia dist/apks/alpha-impeller; do
+            if [ -d "$dir" ] && ls "$dir"/*.apk >/dev/null 2>&1; then
+              FILES+=("$dir"/*.apk)
+              FILES+=("$dir"/SHA256SUMS.txt)
+            fi
+          done
+          if [ ${#FILES[@]} -gt 0 ]; then
+            gh release create "$TAG" \
+              --title "WebLibre Alpha" \
+              --generate-notes \
+              --verify-tag \
+              --prerelease \
+              "${FILES[@]}"
+          fi
 
       - name: Write job summary
         if: always()
