@@ -8,6 +8,9 @@ buildscript {
     // metadata still asks for 160.0. Keep in step with fennec-components'
     // prebuild.sh and build.sh.
     ext.unifiedPushAcVersion = '160.0.1'
+    // GeckoView version matching the mozilla-components version.
+    // Per-ABI artifacts are used at the app level; library uses the API artifact.
+    ext.geckoViewVersion = '160.0.20261122064810'
 
     repositories {
         google()
@@ -107,17 +110,17 @@ configurations.configureEach {
 }
 
 // Select the Glean from GeckoView.
-// `service-sync-logins` requires Glean, which pulls in glean-native,
-// but that's also provided by geckoview-omni, so now we need to select which one to use.
-project.configurations.configureEach {
-    resolutionStrategy.capabilitiesResolution.withCapability("org.mozilla.telemetry:glean-native") {
-        def toBeSelected = candidates.find { it.id instanceof ModuleComponentIdentifier && it.id.module.contains('geckoview') }
-        if (toBeSelected != null) {
-            select(toBeSelected)
-        }
-        because 'use GeckoView Glean instead of standalone Glean'
-    }
-}
+ // `service-sync-logins` requires Glean, which pulls in glean-native,
+ // but that's also provided by geckoview, so now we need to select which one to use.
+ project.configurations.configureEach {
+     resolutionStrategy.capabilitiesResolution.withCapability("org.mozilla.telemetry:glean-native") {
+         def toBeSelected = candidates.find { it.id instanceof ModuleComponentIdentifier && it.id.module.contains('geckoview') }
+         if (toBeSelected != null) {
+             select(toBeSelected)
+         }
+         because 'use GeckoView Glean instead of standalone Glean'
+     }
+ }
 
 dependencies {
     implementation "org.mozilla.components:support-utils:$mozillaComponentsVersion"
@@ -129,13 +132,9 @@ dependencies {
     implementation "org.mozilla.components:concept-toolbar:$mozillaComponentsVersion"
     implementation "org.mozilla.components:concept-awesomebar:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-engine-gecko:$mozillaComponentsVersion"
-    // WebLibre's GeckoView rebuilt with the service worker window context,
-    // notification posting (E12) and lazy listener handoff patches. The last
-    // keeps a built-in extension's native connect from being dropped at
-    // startup (gecko-weblibre-lazy-listener-handoff.patch, not upstream yet).
-    // AC pins its own build with `requires`, so this higher build wins; drop
-    // it once AC is published against a GeckoView that has the patches.
-    implementation "org.mozilla.geckoview:geckoview-omni:160.0.20261122064810"
+    // Use GeckoView API artifact (no native libs). Per-ABI implementation is added
+    // by the consuming app (weblibre) via its flavor-specific dependencies.
+    api "org.mozilla.geckoview:geckoview:$geckoViewVersion"
     implementation "org.mozilla.components:browser-errorpages:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-state:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-session-storage:$mozillaComponentsVersion"
@@ -188,6 +187,10 @@ dependencies {
     // Already on the classpath through work-runtime; declared because this module
     // contributes its own initializer (WebExtensionPromptInitializer).
     implementation 'androidx.startup:startup-runtime:1.2.0'
+
+    // Per-ABI GeckoView for Robolectric tests (runs on JVM, needs native libs for some APIs).
+    // arm64-v8a works on GitHub Actions Ubuntu runners.
+    testImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
 
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("junit:junit:4.13.2")

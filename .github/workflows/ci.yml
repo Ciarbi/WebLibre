@@ -62,7 +62,7 @@ jobs:
           annotations: true
 
   build-stable-skia:
-    name: Build Stable (Skia, arm64)
+    name: Build Stable (Skia, all ABIs)
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -245,7 +245,7 @@ jobs:
           melos build
           melos build-components
 
-      - name: Build Stable Skia arm64 APK
+      - name: Build Stable Skia APKs (all ABIs)
         shell: bash
         run: |
           set -euo pipefail
@@ -253,33 +253,34 @@ jobs:
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStable \
-            --target-platform android-arm64 \
+            --target-platform android-arm,android-arm64,android-x64 \
+            --split-per-abi \
             --no-tree-shake-icons
 
-      - name: Find and upload Stable Skia arm64 APK
+      - name: Find and upload Stable Skia APKs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK=$(find apps/weblibre/build -type f -iname "*githubstable*" -name "*.apk" | head -1)
-          if [ -z "$APK" ]; then
-            echo "No APK found for githubStable" >&2
-            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
-            exit 1
-          fi
-          echo "Found APK: $APK"
-          cp "$APK" "dist/app-githubStable-release.apk"
+          for APK in $(find apps/weblibre/build -type f -iname "*githubstable*" -name "*.apk"); do
+            if [ -z "$APK" ]; then
+              continue
+            fi
+            echo "Found APK: $APK"
+            ABI=$(basename "$APK" | sed -E 's/.*-(arm64-v8a|armeabi-v7a|x86_64|x86)\.apk/\1/')
+            cp "$APK" "dist/app-githubStable-${ABI}.apk"
+          done
 
-      - name: Upload Stable Skia arm64 APK
+      - name: Upload Stable Skia APKs
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: WebLibre-Stable-Skia-arm64-${{ github.run_number }}
-          path: dist/app-githubStable-release.apk
+          name: WebLibre-Stable-Skia-all-ABIs-${{ github.run_number }}
+          path: dist/app-githubStable-*.apk
           if-no-files-found: error
           retention-days: 30
 
   build-stable-impeller:
-    name: Build Stable (Impeller, arm64)
+    name: Build Stable (Impeller, all ABIs)
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -462,7 +463,7 @@ jobs:
           melos build
           melos build-components
 
-      - name: Build Stable Impeller arm64 APK
+      - name: Build Stable Impeller APKs (all ABIs)
         shell: bash
         run: |
           set -euo pipefail
@@ -470,33 +471,34 @@ jobs:
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubStableImpeller \
-            --target-platform android-arm64 \
+            --target-platform android-arm,android-arm64,android-x64 \
+            --split-per-abi \
             --no-tree-shake-icons
 
-      - name: Find and upload Stable Impeller arm64 APK
+      - name: Find and upload Stable Impeller APKs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK=$(find apps/weblibre/build -type f -iname "*githubstableimpeller*" -name "*.apk" | head -1)
-          if [ -z "$APK" ]; then
-            echo "No APK found for githubStableImpeller" >&2
-            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
-            exit 1
-          fi
-          echo "Found APK: $APK"
-          cp "$APK" "dist/app-githubStableImpeller-release.apk"
+          for APK in $(find apps/weblibre/build -type f -iname "*githubstableimpeller*" -name "*.apk"); do
+            if [ -z "$APK" ]; then
+              continue
+            fi
+            echo "Found APK: $APK"
+            ABI=$(basename "$APK" | sed -E 's/.*-(arm64-v8a|armeabi-v7a|x86_64|x86)\.apk/\1/')
+            cp "$APK" "dist/app-githubStableImpeller-${ABI}.apk"
+          done
 
-      - name: Upload Stable Impeller arm64 APK
+      - name: Upload Stable Impeller APKs
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: WebLibre-Stable-Impeller-arm64-${{ github.run_number }}
-          path: dist/app-githubStableImpeller-release.apk
+          name: WebLibre-Stable-Impeller-all-ABIs-${{ github.run_number }}
+          path: dist/app-githubStableImpeller-*.apk
           if-no-files-found: error
           retention-days: 30
 
   build-alpha-skia:
-    name: Build Alpha (Skia, arm64)
+    name: Build Alpha (Skia, all ABIs)
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -679,7 +681,7 @@ jobs:
           melos build
           melos build-components
 
-      - name: Build Alpha Skia arm64 APK
+      - name: Build Alpha Skia APKs (all ABIs)
         shell: bash
         run: |
           set -euo pipefail
@@ -687,33 +689,34 @@ jobs:
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlpha \
-            --target-platform android-arm64 \
+            --target-platform android-arm,android-arm64,android-x64 \
+            --split-per-abi \
             --no-tree-shake-icons
 
-      - name: Find and upload Alpha Skia arm64 APK
+      - name: Find and upload Alpha Skia APKs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK=$(find apps/weblibre/build -type f -iname "*githubalpha*" -name "*.apk" | head -1)
-          if [ -z "$APK" ]; then
-            echo "No APK found for githubAlpha" >&2
-            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
-            exit 1
-          fi
-          echo "Found APK: $APK"
-          cp "$APK" "dist/app-githubAlpha-release.apk"
+          for APK in $(find apps/weblibre/build -type f -iname "*githubalpha*" -name "*.apk"); do
+            if [ -z "$APK" ]; then
+              continue
+            fi
+            echo "Found APK: $APK"
+            ABI=$(basename "$APK" | sed -E 's/.*-(arm64-v8a|armeabi-v7a|x86_64|x86)\.apk/\1/')
+            cp "$APK" "dist/app-githubAlpha-${ABI}.apk"
+          done
 
-      - name: Upload Alpha Skia arm64 APK
+      - name: Upload Alpha Skia APKs
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: WebLibre-Alpha-Skia-arm64-${{ github.run_number }}
-          path: dist/app-githubAlpha-release.apk
+          name: WebLibre-Alpha-Skia-all-ABIs-${{ github.run_number }}
+          path: dist/app-githubAlpha-*.apk
           if-no-files-found: error
           retention-days: 30
 
   build-alpha-impeller:
-    name: Build Alpha (Impeller, arm64)
+    name: Build Alpha (Impeller, all ABIs)
     needs: security
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -896,7 +899,7 @@ jobs:
           melos build
           melos build-components
 
-      - name: Build Alpha Impeller arm64 APK
+      - name: Build Alpha Impeller APKs (all ABIs)
         shell: bash
         run: |
           set -euo pipefail
@@ -904,28 +907,29 @@ jobs:
           cd apps/weblibre
           flutter build apk --release \
             --flavor githubAlphaImpeller \
-            --target-platform android-arm64 \
+            --target-platform android-arm,android-arm64,android-x64 \
+            --split-per-abi \
             --no-tree-shake-icons
 
-      - name: Find and upload Alpha Impeller arm64 APK
+      - name: Find and upload Alpha Impeller APKs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK=$(find apps/weblibre/build -type f -iname "*githubalphaimpeller*" -name "*.apk" | head -1)
-          if [ -z "$APK" ]; then
-            echo "No APK found for githubAlphaImpeller" >&2
-            find apps/weblibre/build -name "*.apk" -type f 2>/dev/null | head -20
-            exit 1
-          fi
-          echo "Found APK: $APK"
-          cp "$APK" "dist/app-githubAlphaImpeller-release.apk"
+          for APK in $(find apps/weblibre/build -type f -iname "*githubalphaimpeller*" -name "*.apk"); do
+            if [ -z "$APK" ]; then
+              continue
+            fi
+            echo "Found APK: $APK"
+            ABI=$(basename "$APK" | sed -E 's/.*-(arm64-v8a|armeabi-v7a|x86_64|x86)\.apk/\1/')
+            cp "$APK" "dist/app-githubAlphaImpeller-${ABI}.apk"
+          done
 
-      - name: Upload Alpha Impeller arm64 APK
+      - name: Upload Alpha Impeller APKs
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: WebLibre-Alpha-Impeller-arm64-${{ github.run_number }}
-          path: dist/app-githubAlphaImpeller-release.apk
+          name: WebLibre-Alpha-Impeller-all-ABIs-${{ github.run_number }}
+          path: dist/app-githubAlphaImpeller-*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -938,29 +942,29 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download Stable Skia arm64
+      - name: Download Stable Skia (all ABIs)
         uses: actions/download-artifact@v4.3.0
         with:
           path: dist/apks/stable-skia
-          name: WebLibre-Stable-Skia-arm64-${{ github.run_number }}
+          name: WebLibre-Stable-Skia-all-ABIs-${{ github.run_number }}
 
-      - name: Download Stable Impeller arm64
+      - name: Download Stable Impeller (all ABIs)
         uses: actions/download-artifact@v4.3.0
         with:
           path: dist/apks/stable-impeller
-          name: WebLibre-Stable-Impeller-arm64-${{ github.run_number }}
+          name: WebLibre-Stable-Impeller-all-ABIs-${{ github.run_number }}
 
-      - name: Download Alpha Skia arm64
+      - name: Download Alpha Skia (all ABIs)
         uses: actions/download-artifact@v4.3.0
         with:
           path: dist/apks/alpha-skia
-          name: WebLibre-Alpha-Skia-arm64-${{ github.run_number }}
+          name: WebLibre-Alpha-Skia-all-ABIs-${{ github.run_number }}
 
-      - name: Download Alpha Impeller arm64
+      - name: Download Alpha Impeller (all ABIs)
         uses: actions/download-artifact@v4.3.0
         with:
           path: dist/apks/alpha-impeller
-          name: WebLibre-Alpha-Impeller-arm64-${{ github.run_number }}
+          name: WebLibre-Alpha-Impeller-all-ABIs-${{ github.run_number }}
 
       - name: Generate checksums
         shell: bash
@@ -1013,8 +1017,8 @@ jobs:
             echo "## Android APK Build Summary"
             echo ""
             echo "- Tag: $TAG_NAME"
-            echo "- Stable Skia arm64: $(find dist/apks/stable-skia -name '*.apk' 2>/dev/null | wc -l) file"
-            echo "- Stable Impeller arm64: $(find dist/apks/stable-impeller -name '*.apk' 2>/dev/null | wc -l) file"
-            echo "- Alpha Skia arm64: $(find dist/apks/alpha-skia -name '*.apk' 2>/dev/null | wc -l) file"
-            echo "- Alpha Impeller arm64: $(find dist/apks/alpha-impeller -name '*.apk' 2>/dev/null | wc -l) file"
+            echo "- Stable Skia: $(find dist/apks/stable-skia -name '*.apk' 2>/dev/null | wc -l) files"
+            echo "- Stable Impeller: $(find dist/apks/stable-impeller -name '*.apk' 2>/dev/null | wc -l) files"
+            echo "- Alpha Skia: $(find dist/apks/alpha-skia -name '*.apk' 2>/dev/null | wc -l) files"
+            echo "- Alpha Impeller: $(find dist/apks/alpha-impeller -name '*.apk' 2>/dev/null | wc -l) files"
           } >> "$GITHUB_STEP_SUMMARY"

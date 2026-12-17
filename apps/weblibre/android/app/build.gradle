@@ -30,6 +30,10 @@ android {
     compileSdk = 37
     ndkVersion = rootProject.ext.ndkVersion
 
+    // Use non-transitive R classes to avoid resource duplication across modules.
+    // Each module's R class only contains its own resources, reducing APK size (~1 MB).
+    nonTransitiveRClass = true
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -151,6 +155,24 @@ android {
         // Android's org.json is a stub on the host JVM.
         testImplementation 'org.json:json:20260814'
     }
+
+    // Per-ABI GeckoView implementation for each distribution flavor.
+    // flutter_mozilla_components uses the API artifact; the app provides the
+    // native implementation matching the ABI split (--split-per-abi).
+    // Version must match flutter_mozilla_components' geckoViewVersion.
+    def geckoViewVersion = '160.0.20261122064810'
+    githubImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
+    githubImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
+    githubImplementation "org.mozilla.geckoview:geckoview-x86:$geckoViewVersion"
+    githubImplementation "org.mozilla.geckoview:geckoview-x86_64:$geckoViewVersion"
+    playImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
+    playImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
+    playImplementation "org.mozilla.geckoview:geckoview-x86:$geckoViewVersion"
+    playImplementation "org.mozilla.geckoview:geckoview-x86_64:$geckoViewVersion"
+    fdroidImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
+    fdroidImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
+    fdroidImplementation "org.mozilla.geckoview:geckoview-x86:$geckoViewVersion"
+    fdroidImplementation "org.mozilla.geckoview:geckoview-x86_64:$geckoViewVersion"
 
     buildFeatures {
         compose true
