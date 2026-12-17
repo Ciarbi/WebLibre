@@ -129,6 +129,12 @@ melos:
           :simple_intent_receiver:testDebugUnitTest \
           :app:testGithubStableDebugUnitTest
 
+    test:
+      description: Run all Dart tests in the workspace with coverage
+      packageFilters:
+        noDependsOn: melos
+      exec: flutter test --coverage
+
     build-browser:
       description: Build GitHub stable release APKs split per ABI with the Skia renderer
       run: |

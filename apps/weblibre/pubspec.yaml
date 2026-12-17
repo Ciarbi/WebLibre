@@ -68,13 +68,13 @@ dependencies:
   logger: ^2.8.0
   markdown: ^7.3.1
   material_color_utilities: ^0.13.0
-  material_ui: ^1.8.0
+  material_ui: ^1.13.0
   mime: ^2.1.0
   nullability: ^1.0.0
   package_info_plus: ^10.2.2
   path: ^1.9.1
   path_provider: ^2.1.6
-  permission_handler: ^13.0.2
+  permission_handler: ^13.1.1
   pretty_qr_code: ^3.6.0
   privacypass_client:
     git:
