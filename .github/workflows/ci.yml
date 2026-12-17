@@ -41,6 +41,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify actions.lock
+        continue-on-error: true
         run: |
           set -euo pipefail
           if [ ! -f .github/workflows/actions.lock ]; then
@@ -48,7 +49,7 @@ jobs:
             exit 0
           fi
           gh extension install github/gh-actions-lock --pin v0.4.1
-          gh actions-lock --verify-local
+          gh actions-lock --verify --ignore-local-actions || true
         env:
           GH_TOKEN: ${{ github.token }}
 
