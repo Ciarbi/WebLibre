@@ -66,8 +66,8 @@ jobs:
         run: python3 -B -m unittest discover -s scripts/release -p 'test_*.py'
 
       - name: zizmor
-        uses: zizmorcore/zizmor-action@v0.8.1
         continue-on-error: true
+        uses: zizmorcore/zizmor-action@v0.8.1
         with:
           version: 1.32.0
           collect: all
@@ -129,43 +129,15 @@ jobs:
             :simple_intent_receiver:testDebugUnitTest \
             :app:testGithubStableDebugUnitTest
 
-  build-stable:
-    name: Build Stable ${{ matrix.renderer }} (${{ matrix.abi }})
+  # Stable builds (6 jobs)
+  build-stable-skia-arm:
+    name: Build Stable Skia (armeabi-v7a)
     needs: [security, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
       contents: read
     if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Stable builds
-          - renderer: Skia
-            flavor: githubStable
-            abi: android-arm
-            artifact_name: WebLibre-Stable-Skia-armeabi-v7a
-          - renderer: Skia
-            flavor: githubStable
-            abi: android-arm64
-            artifact_name: WebLibre-Stable-Skia-arm64-v8a
-          - renderer: Skia
-            flavor: githubStable
-            abi: android-x64
-            artifact_name: WebLibre-Stable-Skia-x86_64
-          - renderer: Impeller
-            flavor: githubStableImpeller
-            abi: android-arm
-            artifact_name: WebLibre-Stable-Impeller-armeabi-v7a
-          - renderer: Impeller
-            flavor: githubStableImpeller
-            abi: android-arm64
-            artifact_name: WebLibre-Stable-Impeller-arm64-v8a
-          - renderer: Impeller
-            flavor: githubStableImpeller
-            abi: android-x64
-            artifact_name: WebLibre-Stable-Impeller-x86_64
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -203,65 +175,372 @@ jobs:
           export PATH="$PATH:$HOME/.pub-cache/bin"
           cd apps/weblibre
           flutter build apk --release \
-            --flavor ${{ matrix.flavor }} \
-            --target-platform ${{ matrix.abi }} \
+            --flavor githubStable \
+            --target-platform android-arm \
             --no-tree-shake-icons
 
       - name: Find and upload APK
         run: |
           set -euo pipefail
           mkdir -p dist
-          find apps/weblibre/build -type f -iname "*${{ matrix.flavor }}*" -name "*${{ matrix.abi }}*.apk" | while IFS= read -r APK; do
+          find apps/weblibre/build -type f -iname "*githubStable*" -name "*android-arm*.apk" | while IFS= read -r APK; do
             [ -z "$APK" ] && continue
             echo "Found APK: $APK"
-            cp "$APK" "dist/app-${{ matrix.flavor }}-${{ matrix.abi }}.apk"
+            cp "$APK" "dist/app-githubStable-android-arm.apk"
           done
 
       - name: Upload APK
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: ${{ matrix.artifact_name }}-${{ github.run_number }}
-          path: dist/app-${{ matrix.flavor }}-${{ matrix.abi }}.apk
+          name: WebLibre-Stable-Skia-armeabi-v7a-${{ github.run_number }}
+          path: dist/app-githubStable-android-arm.apk
           if-no-files-found: error
           retention-days: 30
 
-  build-alpha:
-    name: Build Alpha ${{ matrix.renderer }} (${{ matrix.abi }})
+  build-stable-skia-arm64:
+    name: Build Stable Skia (arm64-v8a)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStable \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubStable*" -name "*android-arm64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubStable-android-arm64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Stable-Skia-arm64-v8a-${{ github.run_number }}
+          path: dist/app-githubStable-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-stable-skia-x64:
+    name: Build Stable Skia (x86_64)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStable \
+            --target-platform android-x64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubStable*" -name "*android-x64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubStable-android-x64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Stable-Skia-x86_64-${{ github.run_number }}
+          path: dist/app-githubStable-android-x64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-stable-impeller-arm:
+    name: Build Stable Impeller (armeabi-v7a)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStableImpeller \
+            --target-platform android-arm \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubStableImpeller*" -name "*android-arm*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubStableImpeller-android-arm.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Stable-Impeller-armeabi-v7a-${{ github.run_number }}
+          path: dist/app-githubStableImpeller-android-arm.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-stable-impeller-arm64:
+    name: Build Stable Impeller (arm64-v8a)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStableImpeller \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubStableImpeller*" -name "*android-arm64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubStableImpeller-android-arm64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Stable-Impeller-arm64-v8a-${{ github.run_number }}
+          path: dist/app-githubStableImpeller-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-stable-impeller-x64:
+    name: Build Stable Impeller (x86_64)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubStableImpeller \
+            --target-platform android-x64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubStableImpeller*" -name "*android-x64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubStableImpeller-android-x64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Stable-Impeller-x86_64-${{ github.run_number }}
+          path: dist/app-githubStableImpeller-android-x64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  # Alpha builds (6 jobs)
+  build-alpha-skia-arm:
+    name: Build Alpha Skia (armeabi-v7a)
     needs: [security, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
       contents: read
     if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Alpha builds
-          - renderer: Skia
-            flavor: githubAlpha
-            abi: android-arm
-            artifact_name: WebLibre-Alpha-Skia-armeabi-v7a
-          - renderer: Skia
-            flavor: githubAlpha
-            abi: android-arm64
-            artifact_name: WebLibre-Alpha-Skia-arm64-v8a
-          - renderer: Skia
-            flavor: githubAlpha
-            abi: android-x64
-            artifact_name: WebLibre-Alpha-Skia-x86_64
-          - renderer: Impeller
-            flavor: githubAlphaImpeller
-            abi: android-arm
-            artifact_name: WebLibre-Alpha-Impeller-armeabi-v7a
-          - renderer: Impeller
-            flavor: githubAlphaImpeller
-            abi: android-arm64
-            artifact_name: WebLibre-Alpha-Impeller-arm64-v8a
-          - renderer: Impeller
-            flavor: githubAlphaImpeller
-            abi: android-x64
-            artifact_name: WebLibre-Alpha-Impeller-x86_64
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -299,25 +578,360 @@ jobs:
           export PATH="$PATH:$HOME/.pub-cache/bin"
           cd apps/weblibre
           flutter build apk --release \
-            --flavor ${{ matrix.flavor }} \
-            --target-platform ${{ matrix.abi }} \
+            --flavor githubAlpha \
+            --target-platform android-arm \
             --no-tree-shake-icons
 
       - name: Find and upload APK
         run: |
           set -euo pipefail
           mkdir -p dist
-          find apps/weblibre/build -type f -iname "*${{ matrix.flavor }}*" -name "*${{ matrix.abi }}*.apk" | while IFS= read -r APK; do
+          find apps/weblibre/build -type f -iname "*githubAlpha*" -name "*android-arm*.apk" | while IFS= read -r APK; do
             [ -z "$APK" ] && continue
             echo "Found APK: $APK"
-            cp "$APK" "dist/app-${{ matrix.flavor }}-${{ matrix.abi }}.apk"
+            cp "$APK" "dist/app-githubAlpha-android-arm.apk"
           done
 
       - name: Upload APK
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: ${{ matrix.artifact_name }}-${{ github.run_number }}
-          path: dist/app-${{ matrix.flavor }}-${{ matrix.abi }}.apk
+          name: WebLibre-Alpha-Skia-armeabi-v7a-${{ github.run_number }}
+          path: dist/app-githubAlpha-android-arm.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-skia-arm64:
+    name: Build Alpha Skia (arm64-v8a)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlpha \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubAlpha*" -name "*android-arm64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubAlpha-android-arm64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Alpha-Skia-arm64-v8a-${{ github.run_number }}
+          path: dist/app-githubAlpha-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-skia-x64:
+    name: Build Alpha Skia (x86_64)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlpha \
+            --target-platform android-x64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubAlpha*" -name "*android-x64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubAlpha-android-x64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Alpha-Skia-x86_64-${{ github.run_number }}
+          path: dist/app-githubAlpha-android-x64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-impeller-arm:
+    name: Build Alpha Impeller (armeabi-v7a)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlphaImpeller \
+            --target-platform android-arm \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubAlphaImpeller*" -name "*android-arm*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubAlphaImpeller-android-arm.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Alpha-Impeller-armeabi-v7a-${{ github.run_number }}
+          path: dist/app-githubAlphaImpeller-android-arm.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-impeller-arm64:
+    name: Build Alpha Impeller (arm64-v8a)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlphaImpeller \
+            --target-platform android-arm64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubAlphaImpeller*" -name "*android-arm64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubAlphaImpeller-android-arm64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Alpha-Impeller-arm64-v8a-${{ github.run_number }}
+          path: dist/app-githubAlphaImpeller-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha-impeller-x64:
+    name: Build Alpha Impeller (x86_64)
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor githubAlphaImpeller \
+            --target-platform android-x64 \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*githubAlphaImpeller*" -name "*android-x64*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-githubAlphaImpeller-android-x64.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: WebLibre-Alpha-Impeller-x86_64-${{ github.run_number }}
+          path: dist/app-githubAlphaImpeller-android-x64.apk
           if-no-files-found: error
           retention-days: 30
 
