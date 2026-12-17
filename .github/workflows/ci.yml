@@ -126,77 +126,136 @@ jobs:
             :simple_intent_receiver:testDebugUnitTest \
             :app:testGithubStableDebugUnitTest
 
-  build:
-    name: Build ${{ matrix.track }} ${{ matrix.renderer }} (${{ matrix.abi }})
+  build-stable:
+    name: Build Stable ${{ matrix.renderer }} (${{ matrix.abi }})
     needs: [security, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
       contents: read
-    if: github.ref_type != 'tag' || (matrix.track == 'stable' && !contains(github.ref, 'alpha')) || (matrix.track == 'alpha' && !contains(github.ref, 'stable'))
+    if: github.ref_type != 'tag' || !contains(github.ref, 'alpha')
     strategy:
       fail-fast: false
       matrix:
         include:
           # Stable builds
-          - track: stable
-            renderer: Skia
+          - renderer: Skia
             flavor: githubStable
             abi: android-arm
             artifact_name: WebLibre-Stable-Skia-armeabi-v7a
-          - track: stable
-            renderer: Skia
+          - renderer: Skia
             flavor: githubStable
             abi: android-arm64
             artifact_name: WebLibre-Stable-Skia-arm64-v8a
-          - track: stable
-            renderer: Skia
+          - renderer: Skia
             flavor: githubStable
             abi: android-x64
             artifact_name: WebLibre-Stable-Skia-x86_64
-          - track: stable
-            renderer: Impeller
+          - renderer: Impeller
             flavor: githubStableImpeller
             abi: android-arm
             artifact_name: WebLibre-Stable-Impeller-armeabi-v7a
-          - track: stable
-            renderer: Impeller
+          - renderer: Impeller
             flavor: githubStableImpeller
             abi: android-arm64
             artifact_name: WebLibre-Stable-Impeller-arm64-v8a
-          - track: stable
-            renderer: Impeller
+          - renderer: Impeller
             flavor: githubStableImpeller
             abi: android-x64
             artifact_name: WebLibre-Stable-Impeller-x86_64
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+
+      - name: Build Go runtime AAR
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          export PATH
+          PATH="$PATH:$(go env GOPATH)/bin"
+          export PATH
+          melos build-go-runtime
+        env:
+          SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
+          IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
+
+      - name: Generate assets and code
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos update-assets
+          melos build
+          melos build-components
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          cd apps/weblibre
+          flutter build apk --release \
+            --flavor ${{ matrix.flavor }} \
+            --target-platform ${{ matrix.abi }} \
+            --no-tree-shake-icons
+
+      - name: Find and upload APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find apps/weblibre/build -type f -iname "*${{ matrix.flavor }}*" -name "*${{ matrix.abi }}*.apk" | while IFS= read -r APK; do
+            [ -z "$APK" ] && continue
+            echo "Found APK: $APK"
+            cp "$APK" "dist/app-${{ matrix.flavor }}-${{ matrix.abi }}.apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.artifact_name }}-${{ github.run_number }}
+          path: dist/app-${{ matrix.flavor }}-${{ matrix.abi }}.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-alpha:
+    name: Build Alpha ${{ matrix.renderer }} (${{ matrix.abi }})
+    needs: [security, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    if: github.ref_type != 'tag' || !contains(github.ref, 'stable')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           # Alpha builds
-          - track: alpha
-            renderer: Skia
+          - renderer: Skia
             flavor: githubAlpha
             abi: android-arm
             artifact_name: WebLibre-Alpha-Skia-armeabi-v7a
-          - track: alpha
-            renderer: Skia
+          - renderer: Skia
             flavor: githubAlpha
             abi: android-arm64
             artifact_name: WebLibre-Alpha-Skia-arm64-v8a
-          - track: alpha
-            renderer: Skia
+          - renderer: Skia
             flavor: githubAlpha
             abi: android-x64
             artifact_name: WebLibre-Alpha-Skia-x86_64
-          - track: alpha
-            renderer: Impeller
+          - renderer: Impeller
             flavor: githubAlphaImpeller
             abi: android-arm
             artifact_name: WebLibre-Alpha-Impeller-armeabi-v7a
-          - track: alpha
-            renderer: Impeller
+          - renderer: Impeller
             flavor: githubAlphaImpeller
             abi: android-arm64
             artifact_name: WebLibre-Alpha-Impeller-arm64-v8a
-          - track: alpha
-            renderer: Impeller
+          - renderer: Impeller
             flavor: githubAlphaImpeller
             abi: android-x64
             artifact_name: WebLibre-Alpha-Impeller-x86_64
