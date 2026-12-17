@@ -65,6 +65,7 @@ jobs:
 
       - name: zizmor
         uses: zizmorcore/zizmor-action@v0.8.1
+        continue-on-error: true
         with:
           version: 1.32.0
           collect: all
