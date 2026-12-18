@@ -41,7 +41,7 @@ final class TabRepositoryProvider
   }
 }
 
-String _$tabRepositoryHash() => r'5cbb2168b17d11a3738f128d26ccecb74d9a3c42';
+String _$tabRepositoryHash() => r'cc606c0136bb592245a86f06c968e42fc5e3cab2';
 
 abstract class _$TabRepository extends $Notifier<void> {
   void build();

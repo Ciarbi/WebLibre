@@ -84,7 +84,7 @@ final class TabSessionProvider extends $NotifierProvider<TabSession, void> {
   }
 }
 
-String _$tabSessionHash() => r'd438f9e481b45732dc4122c848dc16fee1339646';
+String _$tabSessionHash() => r'a32f64e1bc9e50013ce39ab14020acb41451770d';
 
 /// Commands to one tab's page, or the selected tab's.
 ///

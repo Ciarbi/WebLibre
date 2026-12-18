@@ -41,7 +41,7 @@ final class TabStatesProvider
   }
 }
 
-String _$tabStatesHash() => r'9e1adcce95ba3555271bf7c1f708f8104d5188b8';
+String _$tabStatesHash() => r'ceee7a46dd2eedaa289dc79a817917154d2c6bee';
 
 abstract class _$TabStates extends $Notifier<Map<String, TabState>> {
   Map<String, TabState> build();

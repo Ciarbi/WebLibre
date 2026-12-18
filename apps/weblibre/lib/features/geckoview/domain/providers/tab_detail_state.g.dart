@@ -181,7 +181,7 @@ final class TabThumbnailsProvider
   }
 }
 
-String _$tabThumbnailsHash() => r'163a89e5c76716db5b9fc8af3f17f7ff516b08d2';
+String _$tabThumbnailsHash() => r'86f21d5be8328150e0d9e2a78335a743d6cfedf7';
 
 /// Page screenshots per tab. Refreshed on a 10s timer for the selected tab and
 /// consumed only by the tab tray previews.
