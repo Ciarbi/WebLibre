@@ -114,6 +114,39 @@ jobs:
           melos build
           melos build-components
 
+      - name: Verify JS extensions dist
+        run: |
+          set -euo pipefail
+          # Verify container_proxy
+          DIST_DIR="packages/flutter_mozilla_components/javascript/container_proxy/dist"
+          if [ ! -d "$DIST_DIR" ]; then
+            echo "ERROR: $DIST_DIR not found, building container_proxy..."
+            cd packages/flutter_mozilla_components/javascript/container_proxy
+            npm ci
+            npx webpack
+            cd -
+          fi
+          if [ ! -d "$DIST_DIR" ]; then
+            echo "ERROR: $DIST_DIR still not found after build attempt" >&2
+            exit 1
+          fi
+          echo "Verified: $DIST_DIR exists"
+
+          # Verify readability
+          READABILITY_DIST="packages/flutter_mozilla_components/javascript/readability/dist/readability.min.js"
+          if [ ! -f "$READABILITY_DIST" ]; then
+            echo "ERROR: $READABILITY_DIST not found, building readability..."
+            cd packages/flutter_mozilla_components/javascript/readability
+            npm ci
+            npx webpack
+            cd -
+          fi
+          if [ ! -f "$READABILITY_DIST" ]; then
+            echo "ERROR: $READABILITY_DIST still not found after build attempt" >&2
+            exit 1
+          fi
+          echo "Verified: $READABILITY_DIST exists"
+
       - name: Build APK
         run: |
           set -euo pipefail
