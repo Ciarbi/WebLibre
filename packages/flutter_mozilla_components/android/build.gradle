@@ -9,8 +9,8 @@ buildscript {
     // prebuild.sh and build.sh.
     ext.unifiedPushAcVersion = '160.0.1'
     // GeckoView version matching the mozilla-components version.
-    // Per-ABI artifacts are used at the app level; library uses the API artifact.
-    ext.geckoViewVersion = '160.0.20261122064810'
+    // Omni artifact is used for API; per-ABI implementation is added by the consuming app.
+    ext.geckoViewVersion = '160.0.20261116130455'
 
     repositories {
         google()
@@ -25,19 +25,21 @@ rootProject.allprojects {
     repositories {
         google()
         mavenCentral()
+        maven { url "https://maven.mozilla.org/maven2" }
         
         //Don't touch the following, it is replaced with sed at fdroid build:
         maven { name "Mozilla"; url "https://gitlab.com/api/v4/projects/71401321/packages/maven" }
 
-        // maven {
-        //     name "Mozilla Nightly"
-        //     url "https://nightly.maven.mozilla.org/maven2"
+        maven {
+            name "Mozilla Nightly"
+            url "https://nightly.maven.mozilla.org/maven2"
 
-        //     content {
-        //         // Always fetch components from the snapshots repository
-        //         includeGroup "org.mozilla.components"
-        //     }
-        // }
+            content {
+                // Always fetch components from the snapshots repository
+                includeGroup "org.mozilla.components"
+                includeGroup "org.mozilla.geckoview"
+            }
+        }
     }
 }
 
@@ -120,6 +122,15 @@ configurations.configureEach {
          }
          because 'use GeckoView Glean instead of standalone Glean'
      }
+
+    // Resolve GeckoView capability conflict: prefer omni (API artifact) for the library
+    resolutionStrategy.capabilitiesResolution.withCapability("org.mozilla.geckoview:geckoview") {
+        def omni = candidates.find { it.id instanceof ModuleComponentIdentifier && it.id.module.contains('geckoview-omni') }
+        if (omni != null) {
+            select(omni)
+        }
+        because 'use GeckoView omni (API) instead of per-ABI artifacts'
+    }
  }
 
 dependencies {
@@ -132,9 +143,9 @@ dependencies {
     implementation "org.mozilla.components:concept-toolbar:$mozillaComponentsVersion"
     implementation "org.mozilla.components:concept-awesomebar:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-engine-gecko:$mozillaComponentsVersion"
-    // Use GeckoView API artifact (no native libs). Per-ABI implementation is added
-    // by the consuming app (weblibre) via its flavor-specific dependencies.
-    api "org.mozilla.geckoview:geckoview:$geckoViewVersion"
+    // Use GeckoView omni artifact for API (no separate API artifact published).
+    // Per-ABI implementation is added by the consuming app (weblibre) via its flavor-specific dependencies.
+    api "org.mozilla.geckoview:geckoview-omni:$geckoViewVersion"
     implementation "org.mozilla.components:browser-errorpages:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-state:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-session-storage:$mozillaComponentsVersion"

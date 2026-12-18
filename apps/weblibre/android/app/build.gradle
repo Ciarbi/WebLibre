@@ -32,7 +32,7 @@ android {
 
     // Use non-transitive R classes to avoid resource duplication across modules.
     // Each module's R class only contains its own resources, reducing APK size (~1 MB).
-    nonTransitiveRClass = true
+    // nonTransitiveRClass = true
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -154,25 +154,21 @@ android {
         testImplementation 'junit:junit:4.13.2'
         // Android's org.json is a stub on the host JVM.
         testImplementation 'org.json:json:20260814'
-    }
 
-    // Per-ABI GeckoView implementation for each distribution flavor.
-    // flutter_mozilla_components uses the API artifact; the app provides the
-    // native implementation matching the ABI split (--split-per-abi).
-    // Version must match flutter_mozilla_components' geckoViewVersion.
-    def geckoViewVersion = '160.0.20261122064810'
-    githubImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
-    githubImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
-    githubImplementation "org.mozilla.geckoview:geckoview-x86:$geckoViewVersion"
-    githubImplementation "org.mozilla.geckoview:geckoview-x86_64:$geckoViewVersion"
-    playImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
-    playImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
-    playImplementation "org.mozilla.geckoview:geckoview-x86:$geckoViewVersion"
-    playImplementation "org.mozilla.geckoview:geckoview-x86_64:$geckoViewVersion"
-    fdroidImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
-    fdroidImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
-    fdroidImplementation "org.mozilla.geckoview:geckoview-x86:$geckoViewVersion"
-    fdroidImplementation "org.mozilla.geckoview:geckoview-x86_64:$geckoViewVersion"
+        // Per-ABI GeckoView implementation for each distribution flavor.
+        // flutter_mozilla_components uses the omni artifact for API; the app provides the
+        // native implementation matching the ABI split (--split-per-abi).
+        // Version must match flutter_mozilla_components' geckoViewVersion.
+        // Note: only arm64-v8a and armeabi-v7a are published; x86/x86_64 are not available.
+        def geckoViewVersion = '160.0.20261116130455'
+        githubImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
+        githubImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
+        // x86 and x86_64 artifacts not published for this GeckoView version
+        playImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
+        playImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
+        fdroidImplementation "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoViewVersion"
+        fdroidImplementation "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoViewVersion"
+    }
 
     buildFeatures {
         compose true
@@ -269,6 +265,17 @@ if (file("play.gradle").exists()) {
 }
 
 apply from: "build_manifest.gradle"
+
+// Resolve GeckoView capability conflict: prefer arm64-v8a over omni
+configurations.configureEach {
+    resolutionStrategy.capabilitiesResolution.withCapability("org.mozilla.geckoview:geckoview") {
+        def arm64 = candidates.find { it.id instanceof ModuleComponentIdentifier && it.id.module.contains('geckoview-arm64-v8a') }
+        if (arm64 != null) {
+            select(arm64)
+        }
+        because 'use GeckoView ARM64 instead of omni'
+    }
+}
 
 //Override version code for f-droid
 ext.abiCodes = ["x86_64": 1, "armeabi-v7a": 2, "arm64-v8a": 3]
