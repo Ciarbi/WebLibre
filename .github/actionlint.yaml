@@ -1,0 +1,8 @@
+paths:
+  .github/workflows/ci.yml:
+    ignore:
+      # actionlint 1.7.12 does not recognize the `$/` self-repository
+      # reference syntax (GitHub supports it since 2026-07-30 and recommends it
+      # for same-repo actions). Suppress that false positive so the lint step
+      # still validates the rest of the workflow.
+      - 'specifying action "\$.*/.github/actions/setup-build-env" in invalid format because ref is missing'

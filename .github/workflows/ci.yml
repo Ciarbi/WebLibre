@@ -128,11 +128,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find apps/weblibre/build -type f -iname "*githubStable*" -name "*android-arm64*.apk" | while IFS= read -r APK; do
-            [ -z "$APK" ] && continue
-            echo "Found APK: $APK"
-            cp "$APK" "dist/app-githubStable-android-arm64.apk"
-          done
+          APK=$(find apps/weblibre/build -type f -iname "*githubStable*" -name "*.apk" -print -quit)
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK for flavor githubStable not found under apps/weblibre/build" >&2
+            exit 1
+          fi
+          echo "Found APK: $APK"
+          cp "$APK" "dist/app-githubStable-android-arm64.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7.0.2
