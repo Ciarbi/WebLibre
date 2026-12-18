@@ -229,7 +229,9 @@ git push   Fix errors
 | Gate | Job | Critério |
 |------|-----|----------|
 | Security | `security` | actions.lock, actionlint, shellcheck, zizmor (annotations=false) |
-| Build | `build-stable-skia-arm64` | APK stable arm64-v8a gerado |
+| Test | `test` | `flutter test --coverage` + Android unit tests |
+| Build | `build-stable`/`build-alpha` | 12 APKs gerados |
+| Build | `build-bundle-play` | AAB gerado |
 
 **Regra**: PR só merge após **todos** gates verdes.
 

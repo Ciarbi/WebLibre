@@ -101,6 +101,7 @@ jobs:
           export PATH
           melos build-go-runtime
         env:
+          TARGET: android/arm64
           SING_BOX_SOURCE: ${{ runner.temp }}/sing-box
           IPTPROXY_SOURCE: ${{ runner.temp }}/IPtProxy
 
@@ -128,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK=$(find apps/weblibre/build -type f -iname "*githubStable*" -name "*.apk" -print -quit)
+          APK=$(find apps/weblibre/build -type f -iname "*githubStable*arm64*.apk" -print -quit)
           if [ -z "$APK" ]; then
             echo "ERROR: APK for flavor githubStable not found under apps/weblibre/build" >&2
             exit 1
