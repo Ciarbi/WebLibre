@@ -44,6 +44,7 @@ abstract class $SmallWebDatabase extends i0.GeneratedDatabase {
     smallWebMemberships,
     i1.idxMembershipSourceMode,
     i1.idxMembershipItem,
+    i1.idxMembershipSourceConsole,
     wanderConsoles,
     wanderConsoleNeighbors,
     smallWebVisits,

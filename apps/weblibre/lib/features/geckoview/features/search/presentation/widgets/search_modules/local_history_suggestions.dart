@@ -60,12 +60,10 @@ class LocalHistorySuggestions extends HookConsumerWidget {
     useOnListenableChangeSelector(
       searchTextListenable,
       () => searchTextListenable.value.text,
-      () async {
-        // matchPrefix/matchSuffix default to historyHighlightPrefix/Suffix
-        // — the same constants used below for highlight scanning.
-        await ref
+      () {
+        ref
             .read(historySearchRepositoryProvider.notifier)
-            .addQuery(searchTextListenable.value.text);
+            .scheduleQuery(searchTextListenable.value.text);
       },
     );
 

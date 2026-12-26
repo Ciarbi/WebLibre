@@ -33,10 +33,18 @@ class SmallWebDatabase extends $SmallWebDatabase {
   SmallWebDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_membership_source_console '
+          'ON small_web_memberships (source_kind, console_url)',
+        );
+      }
+    },
     beforeOpen: (details) async {
       if (kDebugMode) {
         await validateDatabaseSchema();

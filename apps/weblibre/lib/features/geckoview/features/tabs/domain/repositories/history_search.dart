@@ -66,6 +66,28 @@ const double _recencyHalfLifeDays = 14;
 /// Places adds the frecency / recency signal we don't track locally.
 @Riverpod()
 class HistorySearchRepository extends _$HistorySearchRepository {
+  Timer? _queryTimer;
+  int _queryGeneration = 0;
+
+  void _invalidatePendingQueries() {
+    _queryGeneration++;
+  }
+
+  void scheduleQuery(String input) {
+    _invalidatePendingQueries();
+    _queryTimer?.cancel();
+
+    if (input.isEmpty) {
+      unawaited(addQuery(input));
+      return;
+    }
+
+    _queryTimer = Timer(
+      const Duration(milliseconds: 250),
+      () => unawaited(addQuery(input)),
+    );
+  }
+
   Future<void> addQuery(
     String input, {
     int snippetLength = 120,
@@ -74,6 +96,8 @@ class HistorySearchRepository extends _$HistorySearchRepository {
     String matchSuffix = historyHighlightSuffix,
     String ellipsis = '…',
   }) async {
+    final generation = ++_queryGeneration;
+
     if (input.isEmpty) {
       state = const AsyncValue.data(null);
       return;
@@ -92,20 +116,23 @@ class HistorySearchRepository extends _$HistorySearchRepository {
             limit: maxResults,
           )
           .get();
+      if (generation != _queryGeneration) return null;
 
       // Drop rows Places has forgotten (deleted via "Clear browsing data",
       // expired by the engine's pruner, etc.). Local index can outlive
       // Places' record for the same URL; this keeps the visible results
       // aligned with what the engine considers "visited".
       final filtered = await _filterByPlacesVisited(localHits);
+      if (generation != _queryGeneration) return null;
 
       // Hydrate per-URL frecency signal from Places and re-rank in place.
       final reranked = await _rerankWithPlacesMetadata(filtered);
+      if (generation != _queryGeneration) return null;
 
       return (query: input, results: reranked);
     });
 
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _queryGeneration) return;
 
     state = result;
   }
@@ -209,6 +236,7 @@ class HistorySearchRepository extends _$HistorySearchRepository {
 
   @override
   Future<({String query, List<HistoryQueryResult> results})?> build() {
+    ref.onDispose(() => _queryTimer?.cancel());
     return Future.value();
   }
 }

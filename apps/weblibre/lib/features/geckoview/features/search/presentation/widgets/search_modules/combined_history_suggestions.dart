@@ -68,17 +68,14 @@ class CombinedHistorySuggestions extends HookConsumerWidget {
       () => searchTextListenable.value.text,
       () async {
         final text = searchTextListenable.value.text;
+        // Uses the same highlight markers the row builder scans for.
+        ref
+            .read(historySearchRepositoryProvider.notifier)
+            .scheduleQuery(text);
+
         if (ref.read(engineSuggestionsProvider.exists)) {
           await ref.read(engineSuggestionsProvider.notifier).addQuery(text);
         }
-
-        if (!context.mounted) return;
-
-        // matchPrefix/matchSuffix default to historyHighlightPrefix/Suffix,
-        // which is the same constant the row builder scans for below.
-        // Don't override the defaults here unless those scan constants
-        // are kept in sync.
-        await ref.read(historySearchRepositoryProvider.notifier).addQuery(text);
       },
     );
 

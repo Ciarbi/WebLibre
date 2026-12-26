@@ -2668,6 +2668,10 @@ i0.Index get idxMembershipItem => i0.Index(
   'idx_membership_item',
   'CREATE INDEX idx_membership_item ON small_web_memberships (item_id)',
 );
+i0.Index get idxMembershipSourceConsole => i0.Index(
+  'idx_membership_source_console',
+  'CREATE INDEX idx_membership_source_console ON small_web_memberships (source_kind, console_url)',
+);
 
 class WanderConsoles extends i0.Table
     with i0.TableInfo<WanderConsoles, i1.WanderConsole> {

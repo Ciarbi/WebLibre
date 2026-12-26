@@ -28,6 +28,7 @@ CREATE TABLE small_web_memberships (
 
 CREATE INDEX idx_membership_source_mode ON small_web_memberships (source_kind, mode);
 CREATE INDEX idx_membership_item ON small_web_memberships (item_id);
+CREATE INDEX idx_membership_source_console ON small_web_memberships (source_kind, console_url);
 
 CREATE TABLE wander_consoles (
   url TEXT NOT NULL PRIMARY KEY MAPPED BY `const UriConverter()`,
