@@ -20,6 +20,7 @@
 import 'package:lexo_rank/lexo_rank.dart';
 import 'package:lexo_rank/lexo_rank/lexo_rank_bucket.dart';
 import 'package:sqlite3/common.dart';
+import 'package:weblibre/core/exceptions.dart';
 
 /// A rank between [before] and [after], either of which may be absent: the
 /// middle of [bucket] when both are, otherwise next to the one given.
@@ -46,13 +47,13 @@ String _previousRankOrMiddle(List<Object?> args) =>
 
 String _reorderAfter(List<Object?> args) {
   final first = args[0] as String?;
-  if (first == null) throw Exception('Tab not found');
+  if (first == null) throw TabNotFoundException();
   return lexoRankBetween(first, args[1] as String?);
 }
 
 String _reorderBefore(List<Object?> args) {
   final first = args[0] as String?;
-  if (first == null) throw Exception('Tab not found');
+  if (first == null) throw TabNotFoundException();
   return lexoRankBetween(args[1] as String?, first);
 }
 

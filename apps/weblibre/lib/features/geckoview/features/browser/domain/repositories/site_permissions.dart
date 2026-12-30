@@ -19,6 +19,7 @@
  */
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/site_permissions.dart';
 
 part 'site_permissions.g.dart';
@@ -55,7 +56,10 @@ class SitePermissionsRepository extends _$SitePermissionsRepository {
 
   Future<void> setPermissions(SitePermissions permissions) async {
     if (permissions.origin != origin) {
-      throw Exception('Origin does not match');
+      throw WebLibreException(
+        message: 'Origin does not match',
+        code: 'PERMISSION_ORIGIN_MISMATCH',
+      );
     }
 
     await _api.setSitePermissions(permissions, isPrivate, contextId);

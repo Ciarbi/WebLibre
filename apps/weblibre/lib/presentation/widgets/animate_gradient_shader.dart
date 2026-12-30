@@ -185,7 +185,11 @@ class _AnimateGradientShaderState extends State<AnimateGradientShader>
 
   List<ColorTween> _getColorTweens() {
     if (widget.primaryColors.length != widget.secondaryColors.length) {
-      throw Exception('primaryColors.length != secondaryColors.length');
+      throw ArgumentError.value(
+        (primaryColors.length, secondaryColors.length),
+        'color lengths',
+        'primaryColors.length != secondaryColors.length',
+      );
     }
 
     final List<ColorTween> colorTweens = [];

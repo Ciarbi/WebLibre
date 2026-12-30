@@ -20,6 +20,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/startup/maintenance_scanner.dart';
 import 'package:weblibre/core/startup/models/maintenance_journal.dart';
@@ -181,9 +182,11 @@ Future<int> discardUnresolvedEvidence(StartupPaths paths) async {
       if (outcome == _AsideOutcome.stuck) {
         // Plain text, because `classifyMaintenanceFailure` shows it to the user
         // as written and this screen has no logs behind it.
-        throw Exception(
-          'The saved copy of the previous profile could not be moved, so it '
-          'was kept rather than deleted.',
+        throw FileException(
+          filePath: 'previous profile copy',
+          operation: 'move',
+          message: 'The saved copy of the previous profile could not be moved, so it '
+              'was kept rather than deleted.',
         );
       }
     }

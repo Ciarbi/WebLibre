@@ -20,6 +20,7 @@
 import 'dart:convert';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/features/account/data/models/settings_sync_envelope.dart';
 import 'package:weblibre/features/account/data/repositories/account_sync_repository.dart';
 import 'package:weblibre/features/account/domain/services/sync_document_service.dart';
@@ -93,9 +94,10 @@ class SettingsSyncService extends _$SettingsSyncService
       _ => throw const FormatException('Settings snapshot has no schema'),
     };
     if (schemaVersion > _schemaVersion) {
-      throw Exception(
-        'Unsupported settings schema version: $schemaVersion '
+      throw WebLibreException(
+        message: 'Unsupported settings schema version: $schemaVersion '
         '(this app supports up to $_schemaVersion)',
+        code: 'SETTINGS_SCHEMA_VERSION',
       );
     }
 

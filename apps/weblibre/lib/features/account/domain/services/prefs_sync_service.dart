@@ -21,6 +21,7 @@ import 'dart:convert';
 
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/filesystem.dart';
 import 'package:weblibre/features/account/data/repositories/account_sync_repository.dart';
 import 'package:weblibre/features/account/domain/services/prefs_js_reader.dart';
@@ -68,9 +69,10 @@ class PrefsSyncService extends _$PrefsSyncService
 
     if (parsed.schemaVersion != null &&
         parsed.schemaVersion! > _schemaVersion) {
-      throw Exception(
-        'Unsupported prefs schema version: ${parsed.schemaVersion} '
+      throw WebLibreException(
+        message: 'Unsupported prefs schema version: ${parsed.schemaVersion} '
         '(this app supports up to $_schemaVersion)',
+        code: 'PREFS_SCHEMA_VERSION',
       );
     }
 

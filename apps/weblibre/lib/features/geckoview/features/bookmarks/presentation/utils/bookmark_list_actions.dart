@@ -27,6 +27,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/providers/provider_read.dart';
@@ -730,7 +731,10 @@ Future<void> exportBookmarks(
     final content = switch (format) {
       BookmarkImportFormat.json => const JsonEncoder.withIndent('  ').convert(
         await repository.exportToJson(root: BookmarkRoot.root) ??
-            (throw Exception('Failed to export bookmarks')),
+            (throw WebLibreException(
+              message: 'Failed to export bookmarks',
+              code: 'BOOKMARK_EXPORT_FAILED',
+            )),
       ),
       BookmarkImportFormat.html => await repository.exportToHTML(
         root: BookmarkRoot.root,

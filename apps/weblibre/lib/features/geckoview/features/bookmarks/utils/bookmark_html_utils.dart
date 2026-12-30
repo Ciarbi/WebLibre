@@ -20,6 +20,7 @@
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/import_bookmark_node.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_importer.dart';
 
@@ -66,7 +67,10 @@ class BookmarkHTMLUtils {
   Future<String> exportToHTML({required BookmarkRoot root}) async {
     final tree = await _service.getTree(root.id, recursive: true);
     if (tree == null) {
-      throw Exception('Failed to get bookmarks tree');
+      throw WebLibreException(
+        message: 'Failed to get bookmarks tree',
+        code: 'BOOKMARK_TREE_FAILED',
+      );
     }
 
     final exporter = _BookmarkExporter(tree);

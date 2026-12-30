@@ -23,6 +23,7 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'core/exceptions.dart';
 import 'package:saf_util/saf_util.dart';
 import 'package:secure_archive/secure_archive.dart';
 import 'package:weblibre/core/filesystem.dart';
@@ -62,7 +63,10 @@ class UserBackupService extends _$UserBackupService {
   Uri _requireBackupDirectoryUri() {
     final uri = ref.read(backupDirectoryUriProvider);
     if (uri == null) {
-      throw Exception('No backup directory configured');
+      throw WebLibreException(
+        message: 'No backup directory configured',
+        code: 'NO_BACKUP_DIR',
+      );
     }
     return uri;
   }

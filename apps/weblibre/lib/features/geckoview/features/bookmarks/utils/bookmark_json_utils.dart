@@ -22,6 +22,7 @@
 
 import 'dart:convert';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/import_bookmark_node.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_importer.dart';
@@ -69,7 +70,10 @@ class BookmarkJSONUtils {
   }) async {
     final tree = await _service.getTree(root.id, recursive: true);
     if (tree == null) {
-      throw Exception('Failed to get bookmarks tree');
+      throw WebLibreException(
+        message: 'Failed to get bookmarks tree',
+        code: 'BOOKMARK_TREE_FAILED',
+      );
     }
 
     return _nodeToJson(tree, isRoot: true);

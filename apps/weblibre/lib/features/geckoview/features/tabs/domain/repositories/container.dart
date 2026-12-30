@@ -24,6 +24,7 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
     show VisitInfo;
 import 'package:nullability/nullability.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/uuid.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
@@ -48,7 +49,10 @@ class ContainerRepository extends _$ContainerRepository {
         container.metadata.assignedSites!,
         container.id,
       )) {
-        throw Exception('Sites already assigned to another container');
+        throw WebLibreException(
+          message: 'Sites already assigned to another container',
+          code: 'TABS_SITE_ALREADY_ASSIGNED',
+        );
       }
     }
 
@@ -84,7 +88,10 @@ class ContainerRepository extends _$ContainerRepository {
         container.metadata.assignedSites!,
         container.id,
       )) {
-        throw Exception('Sites already assigned to another container');
+        throw WebLibreException(
+          message: 'Sites already assigned to another container',
+          code: 'TABS_SITE_ALREADY_ASSIGNED',
+        );
       }
     }
 

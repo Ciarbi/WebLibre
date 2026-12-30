@@ -27,6 +27,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/preferences/data/models/preference_setting.dart';
 import 'package:weblibre/features/geckoview/features/preferences/data/repositories/preference_migrations.dart';
@@ -321,7 +322,11 @@ Future<PreferenceSettingGroup> _preferenceSettingGroup(
   return await ref.watch(
     _preferenceSettingGroupsProvider(partition).selectAsync(
       (groups) =>
-          groups[groupName] ?? (throw Exception('Unknown setting group')),
+          groups[groupName] ?? throw ArgumentError.value(
+            (group, groupName),
+            'setting group',
+            'Unknown setting group',
+          ),
     ),
   );
 }
@@ -484,7 +489,11 @@ class PreferenceSettingsGroupRepository
             (e) => MapEntry(
               e,
               settingGroup.settings[e]?.value ??
-                  (throw Exception('Preference not part of group')),
+                  (throw ArgumentError.value(
+                    (setting, settingName),
+                    'preference',
+                    'Preference not part of group',
+                  )),
             ),
           ) ??
           settingGroup.settings.entries
@@ -508,7 +517,11 @@ class PreferenceSettingsGroupRepository
 
     if (filter != null &&
         filter.any((value) => !settingGroup.settings.containsKey(value))) {
-      throw Exception('Preference not part of group');
+      throw ArgumentError.value(
+        (setting, settingName),
+        'preference',
+        'Preference not part of group',
+      );
     }
 
     final prefs = filter ?? settingGroup.settings.keys.toList();

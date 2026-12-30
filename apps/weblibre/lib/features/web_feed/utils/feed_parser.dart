@@ -21,6 +21,7 @@ import 'package:collection/collection.dart';
 import 'package:nullability/nullability.dart';
 import 'package:rss_dart/dart_rss.dart';
 import 'package:rss_dart/domain/rss1_feed.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/features/web_feed/data/database/definitions.drift.dart';
 import 'package:weblibre/features/web_feed/data/models/feed_article.dart';
 import 'package:weblibre/features/web_feed/data/models/feed_author.dart';
@@ -91,10 +92,11 @@ class FeedParser {
           authors: authors.isNotEmpty ? authors : null,
           tags: tags,
         );
-      default:
-        throw Exception(
-          'Unknown feed type in readGeneralData: ${_feed.runtimeType}',
-        );
+        default:
+          throw WebLibreException(
+            message: 'Unknown feed type in readGeneralData: ${_feed.runtimeType}',
+            code: 'FEED_UNKNOWN_TYPE',
+          );
     }
   }
 
@@ -210,10 +212,11 @@ class FeedParser {
             contentHtml: item.content.whenNotEmpty,
           );
         }).toList();
-      default:
-        throw Exception(
-          'Unknown feed type in readArticles: ${_feed.runtimeType}',
-        );
+        default:
+          throw WebLibreException(
+            message: 'Unknown feed type in readArticles: ${_feed.runtimeType}',
+            code: 'FEED_UNKNOWN_TYPE',
+          );
     }
   }
 }

@@ -23,6 +23,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 
 final Map<String, IconData> _mdiIconsByName = Map.unmodifiable({
   for (final iconData in MdiIcons.values)
@@ -54,7 +55,7 @@ class IconDataJsonConverter
       }
     }
 
-    throw FormatException('Unknown MDI icon data: $json');
+    throw IconDataException(cause: FormatException('Unknown MDI icon data: $json'));
   }
 
   @override

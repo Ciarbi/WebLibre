@@ -25,6 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:http/io_client.dart';
 import 'package:rss_dart/dart_rss.dart';
 import 'package:uuid/enums.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/uuid.dart';
 import 'package:weblibre/extensions/http_encoding.dart';
@@ -186,8 +187,9 @@ Future<List<KagiFeedEntry>> _fetchAndParseFeed(
     final response = await client.get(url).timeout(const Duration(seconds: 30));
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Kagi feed request failed with status ${response.statusCode}',
+      throw NetworkException(
+        statusCode: response.statusCode,
+        message: 'Kagi feed request failed with status ${response.statusCode}',
       );
     }
 

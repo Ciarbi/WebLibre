@@ -23,6 +23,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_catalog_file.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_rule.dart';
@@ -91,7 +92,10 @@ class UrlCleanerCatalogService extends _$UrlCleanerCatalogService {
 
     final response = results[0];
     if (response.statusCode != 200) {
-      throw Exception('Failed to fetch catalog: ${response.statusCode}');
+      throw NetworkException(
+        statusCode: response.statusCode,
+        message: 'Failed to fetch catalog: ${response.statusCode}',
+      );
     }
 
     final body = response.body;
@@ -100,22 +104,29 @@ class UrlCleanerCatalogService extends _$UrlCleanerCatalogService {
     if (hashFuture != null) {
       final hashResponse = results[1];
       if (hashResponse.statusCode != 200) {
-        throw Exception(
-          'Failed to fetch catalog hash: ${hashResponse.statusCode}',
+        throw NetworkException(
+          statusCode: hashResponse.statusCode,
+          message: 'Failed to fetch catalog hash: ${hashResponse.statusCode}',
         );
       }
 
       final expectedHash = hashResponse.body.trim();
       final actualHash = sha256.convert(utf8.encode(body)).toString();
       if (actualHash != expectedHash) {
-        throw Exception('Catalog hash mismatch');
+        throw WebLibreException(
+        message: 'Catalog hash mismatch',
+        code: 'CATALOG_HASH_MISMATCH',
+      );
       }
     }
 
     // Validate JSON parses correctly
     final newRules = _parseRules(body);
     if (newRules.isEmpty) {
-      throw Exception('Catalog contains no providers');
+      throw WebLibreException(
+        message: 'Catalog contains no providers',
+        code: 'NO_PROVIDERS',
+      );
     }
 
     await ref

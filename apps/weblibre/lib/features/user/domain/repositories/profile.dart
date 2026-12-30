@@ -71,7 +71,10 @@ class ProfileRepository extends _$ProfileRepository {
       reason: 'profileSwitch',
     );
     if (!armed) {
-      throw Exception('Could not arm a restart onto $profileId');
+      throw WebLibreException(
+        message: 'Could not arm a restart onto $profileId',
+        code: 'RESTART_ARMED_FAILED',
+      );
     }
 
     // Past this point the process is terminal, so a push failure is logged
@@ -94,7 +97,11 @@ class ProfileRepository extends _$ProfileRepository {
   }) async {
     final profile = Profile.create(name: name, authSettings: authSettings);
     if (!await filesystem.createNewProfile(profile)) {
-      throw Exception('Could not create profile');
+      throw FileException(
+        filePath: 'profile',
+        operation: 'create',
+        message: 'Could not create profile',
+      );
     }
 
     ref.invalidateSelf();

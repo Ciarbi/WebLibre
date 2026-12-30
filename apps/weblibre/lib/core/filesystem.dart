@@ -23,6 +23,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
+import '../../core/exceptions.dart';
 import 'package:path_provider/path_provider.dart' as path_provider;
 import 'package:sqlite3/sqlite3.dart';
 
@@ -511,7 +512,11 @@ class _Filesystem {
     // process.
     final defaultProfile = Profile.create(name: 'Default');
     if (!await fs.createNewProfile(profilesDir, defaultProfile)) {
-      throw Exception('Unable to create default profile');
+      throw FileException(
+        filePath: 'default profile',
+        operation: 'create',
+        message: 'Unable to create default profile',
+      );
     }
 
     await _migrateLegacyMozillaDir(defaultProfile);

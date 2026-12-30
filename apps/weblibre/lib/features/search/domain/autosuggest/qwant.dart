@@ -25,6 +25,7 @@ import 'dart:convert';
 import 'package:exceptions/exceptions.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:weblibre/core/http_error_handler.dart';
 import 'package:weblibre/features/proxy/domain/services/routed_http_client.dart';
 import 'package:weblibre/features/search/domain/entities/abstract/i_search_suggestion_provider.dart';
@@ -56,7 +57,10 @@ class QwantAutosuggestService extends _$QwantAutosuggestService
       final results =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       if (results['status'] != 'success') {
-        throw Exception('qwant api error');
+        throw NetworkException(
+        statusCode: 0,
+        message: 'qwant api error',
+      );
       }
 
       final items = results['data']['items'] as List;

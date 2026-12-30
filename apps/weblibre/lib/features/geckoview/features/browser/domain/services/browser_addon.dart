@@ -23,6 +23,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
+import 'package:weblibre/core/exceptions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
@@ -117,10 +118,15 @@ class BrowserAddonService extends _$BrowserAddonService {
 
         return Uri.parse(xpiUrl);
       } else {
-        throw Exception('Failed to load addon data: ${response.statusCode}');
+        throw NetworkException(
+          statusCode: response.statusCode,
+          message: 'Failed to load addon data: ${response.statusCode}',
+        );
       }
     } catch (e) {
-      throw Exception('Error fetching addon data: $e');
+      throw NetworkException(
+        message: 'Error fetching addon data: $e',
+      );
     }
   }
 
@@ -188,12 +194,18 @@ class BrowserAddonService extends _$BrowserAddonService {
       // Validate file exists and has .xpi extension
       final file = File(filePath);
       if (!file.existsSync()) {
-        throw Exception('File does not exist: $filePath');
+        throw WebLibreException(
+          message: 'File does not exist: $filePath',
+          code: 'ADDON_FILE_NOT_FOUND',
+        );
       }
 
       final extension = filePath.toLowerCase();
       if (!extension.endsWith('.xpi')) {
-        throw Exception('Invalid file type. Expected .xpi file');
+        throw WebLibreException(
+          message: 'Invalid file type. Expected .xpi file',
+          code: 'ADDON_INVALID_FILE_TYPE',
+        );
       }
 
       // Create file:// URI and install
